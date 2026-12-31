@@ -222,7 +222,7 @@ Four things are different from compose:
 3. **A `VOLUME` of an image** needs a `disk` or a `memory` too.
 4. **A container has no rights,** even if its program runs as root. List what it needs in `capabilities`. An image that changes the owner of a folder and then its own user needs five: see `db` in the shop.
 
-The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop).
+The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop). Its database block fits PostgreSQL 14 to 17: change the digest and the `17` in the path of `pg_isready`.
 
 **A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`.
 
