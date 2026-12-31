@@ -26,8 +26,13 @@ ready = ["/usr/local/bin/redis-cli", "ping"]
 name = "app"
 image = "build:shop/server"
 network = "bridge"
-env = { DATABASE_URL = "postgresql://postgres:secret@10.77.0.2:5432/postgres", REDIS_URL = "redis://10.77.0.3:6379" }
+# Change: a command that succeeds when your app answers.
 ready = ["/usr/local/bin/python3", "-c", "import urllib.request as u; u.urlopen('http://10.77.0.4:8000/orders')"]
+
+# Change: the variables of your app, with an address in place of each name.
+[container.env]
+DATABASE_URL = "postgresql://postgres:secret@10.77.0.2:5432/postgres"
+REDIS_URL = "redis://10.77.0.3:6379"
 
 [part.db]
 address = "10.77.0.2"
