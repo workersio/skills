@@ -19,7 +19,6 @@ reasonable chance to investigate and prepare a fix.
 `@workersio/skills` is a skill and plugin package for coding agents. The
 highest-risk areas are:
 
-- Hook behavior.
 - Agent instructions that could cause unsafe file or command handling.
 - Packaging metadata that installs unexpected files.
 - Documentation that encourages leaking secrets into prompts, logs, comments, or test fixtures.

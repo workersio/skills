@@ -16,7 +16,6 @@
     "skills"
   ],
   "skills": "./skills/",
-  "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "Workers",
     "shortDescription": "Build a model, read a run, write up a bug.",
