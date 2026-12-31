@@ -47,7 +47,9 @@ def deposit(self, account: Account, amount: Amount) -> requests.Response:
     return self.post("/deposit", json={"account": account, "amount": amount})
 ```
 
-`client/client.py` takes the class in, or no run makes the call: `class Wallet(requests.Session, Accounts)`.
+`client/client.py` takes the class in, or no run makes the call: `class Wallet(requests.Session, Accounts)`. Nothing warns you, `wio lint` neither. How often did a run make the call? `wio run log RUN --all-branches --steps --kind flowStart | grep -cw deposit`: `0` means never.
+
+At each HTTP request that a call sends with `http.client`, `requests` or `httpx`, the run can stop it and let another call or a fault in. Two cases need a mark of yours, `point("before_commit")` from `wio`: a step that isn't HTTP, and a thread that the call starts itself.
 
 **Inputs:**
 
@@ -194,9 +196,45 @@ Four names must each stay the same wherever they stand:
 - the image, `api`: in `images`, `keep-image` and `build:wallet/api`
 - the container, `api`: also the part, and the target in `fault_targets`
 
+**Your product has a compose file?** Workers doesn't read it. Write its lines into the two files:
+
+| In compose | Here |
+|---|---|
+| `build` | `build` and `images` in `build.toml`, then `image = "build:SOURCE/NAME"` |
+| `image: postgres:17` | `image = "docker.io/library/postgres@sha256:…"`: registry and digest, no tag. `docker pull postgres:17` prints the digest |
+| `command` | `args`, a list of words. A line of shell: `["/bin/sh", "-c", "…"]` |
+| `entrypoint`, `user` | no field: they come from the image, so set them in your `Dockerfile` |
+| `environment`, `env_file` | `env`, with addresses in place of names |
+| `ports` | no field: every port of a container is open at its address |
+| `volumes` with a name | one disk for each in `[disks]`, and `disk` in the container |
+| `volumes` with a path of your machine | no field: copy the files into the image, in your `Dockerfile` |
+| `tmpfs` | `memory`, with a size in MiB |
+| `cap_add` | `capabilities` |
+| `depends_on` | the order of the containers: each one waits until the one before it is ready |
+| `healthcheck` | `ready`, with the full path of its program and no shell |
+| `restart` | `restarts`, a number |
+| `networks` | `network = "bridge"` in every container |
+
+Four things are different from compose:
+
+1. **Containers have addresses, not names.** The first one has `10.77.0.2`, the next one `10.77.0.3`, and so on: `db:5432` becomes `10.77.0.2:5432`.
+2. **The files of an image are read-only.** Each folder that the program writes to needs a `disk` or a `memory`. A disk keeps its files when the run kills the container, `memory` doesn't.
+3. **A `VOLUME` of an image** needs a `disk` or a `memory` too.
+4. **A container has no rights,** even if its program runs as root. List what it needs in `capabilities`. An image that changes the owner of a folder and then its own user needs five: see `db` in the shop.
+
+The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop).
+
+**A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`.
+
 `wio lint` doesn't read these two files. All fields: [Build and services](https://workers.io/docs/sdk/build-and-services). The page doesn't open for you? Search https://workers.io/docs/llms-full.txt for `services.toml`.
 
 **The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `.workers/`, and `pyproject.toml`, with the dependency `workersio`. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
+
+| New | Always | In some cases |
+|---|---|---|
+| A flow | the method in `flows/` | `client/client.py`, if its class is new. `domains.py`, if it has a new input |
+| A check | the function in `checks/` | `promises.py`, if the promise is new. `resources/`, if no resource reads what the check needs |
+| A setup | the function in `setups/`, and `[setup.NAME]` in `build.toml` | `services.toml`, if it needs other containers. Without `setups = ["NAME"]`, a container starts in every setup |
 
 **See every check fail** before you trust it. `wio.judge(never_negative, {"accounts": [{"balance": -5}]})` must answer "failed". For a call, make one up: `{"deposit": SimpleNamespace(inputs={"amount": 0}, status=200)}`. "not applied" means that it skipped. Then put the bug into your product, on a branch of its own, and see the check fail in a run.
 
