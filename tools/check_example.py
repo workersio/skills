@@ -1,4 +1,4 @@
-"""Holds the skill build-a-model and the folder examples/wallet to each other and to the library that is installed.
+"""Holds the skill wio and the folder examples/wallet to each other and to the library that is installed.
 
 Every example on the page must stand in the folder, line for line, and `wio lint` must find the folder clean.
 Run it with the Python that has the library: `.venv/bin/python tools/check_example.py`.
@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGE = ROOT / "plugins/wio/skills/build-a-model/SKILL.md"
+PAGE = ROOT / "plugins/wio/skills/wio/SKILL.md"
 EXAMPLE = ROOT / "examples/wallet"
 LINT_TIMEOUT_S = 60
 JUDGE = """
@@ -31,7 +31,7 @@ def lines(code: str) -> list[str]:
 
 def differences(page: str) -> list[str]:
     """What the page shows and the folder does not have, by file."""
-    blocks = re.findall(r"```python\n# ([\w/.]+)[^\n]*\n(.*?)```", page, re.S)
+    blocks = re.findall(r"```(?:python|toml)\n# ([\w/.]+)[^\n]*\n(.*?)```", page, re.S)
     if not blocks:
         return ["the page shows no example"]
     missing = []

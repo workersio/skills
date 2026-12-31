@@ -1,0 +1,312 @@
+---
+name: wio
+description: Load before you write or change a Workers model of a product (the folder that `wio lint` checks), when you start a run, read what came back or play a failure again, and when you file, link or close an issue.
+---
+
+# Work on a Workers model
+
+A model is a folder of Python that says what your product promises. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet); its runs and its bug are made up.
+
+`RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`.
+
+## 1. The words
+
+| Word | What it is |
+|---|---|
+| Promise | one sentence that users rely on |
+| Flow | one thing users do. It judges nothing |
+| Input | which values the run may pick for a call |
+| Resource | what users can see. The run reads it around each step |
+| Check | compares with the right answer |
+| Fault | what may go wrong. The run picks the moment |
+| Setup | which parts are on, and what may break |
+| Run | many paths through one setup, judged after each step |
+| Branch | one path of a run, such as `#17`. Only in `--branch main` it is a branch of your product |
+
+## 2. Build or change a model
+
+You have a model already? Start with its `README.md`.
+
+**A promise,** in the words of your docs:
+
+```python
+# promises.py, in the list PROMISES; holds: "per call", "always" or "at end"
+dict(id="P-AMT-1", holds="per call", surface="external", source="docs", cite="docs/api.md",
+     says="An amount of zero or less is refused.", quote="400 unless amount is above zero"),
+```
+
+Not in your docs? `source="assumed"`, and `rests_on="why"` for `quote` and `cite`. Aim for 5 to 20, each with any number of checks. A small rule is no promise of its own: name it in the `details` of a bigger one.
+
+**A flow:**
+
+```python
+# flows/accounts.py, in class Accounts
+@flow
+def deposit(self, account: Account, amount: Amount) -> requests.Response:
+    """Put AMOUNT into ACCOUNT."""
+    return self.post("/deposit", json={"account": account, "amount": amount})
+```
+
+`client/client.py` takes the class in, or no run makes the call: `class Wallet(requests.Session, Accounts)`.
+
+**Inputs:**
+
+```python
+# domains.py
+Amount = Annotated[int, domain("amount", doc="cents", legal=[1, 50, 500], edges=[0])]
+Account = Annotated[str, domain("account", ref=accounts, take="key", invalid=["nobody"])]
+```
+
+`edges` lie at and past a limit. `ref` takes an existing row: a flow or setup creates some.
+
+**A resource:**
+
+```python
+# resources/accounts.py
+@resource(entity="account", key="name")
+def accounts(wallet) -> list[dict]:
+    """Every account, with its balance."""
+    answer = wallet.get("/accounts")
+    answer.raise_for_status()
+    return answer.json()
+```
+
+**A check:**
+
+```python
+# checks/accounts.py
+@check(promise="P-AMT-1")
+def zero_is_refused(deposit: Flow) -> None:
+    """A deposit of zero answers 400."""
+    skip_unless(deposit.inputs["amount"] <= 0 and deposit.status is not None, "above zero, or no answer")
+    expect(deposit.status == 400, f"answered {deposit.status}")
+
+@check(promise="P-BAL-1")   # its row says: "No balance is below zero."
+def never_negative(accounts: Resource) -> None:
+    expect(all(a["balance"] >= 0 for a in accounts.now), f"{accounts.now}")
+```
+
+A parameter's name picks a flow or a resource. `skip_unless` says why it judges nothing. `accounts.before` has the rows from before the call; other calls may run beside it.
+
+**A fault:**
+
+```python
+# faults/__init__.py
+process_killed = fault("process_killed")
+```
+
+**A setup** hands over what the others take by name:
+
+```python
+# setups/wallet.py
+@setup(fault_targets={"process_killed": ["api"]})
+def wallet():
+    yield {"wallet": Wallet("http://10.77.0.2:8080")}
+```
+
+Handing over `wallet` switches on `accounts`, which takes it.
+
+**How your product is built and started** stands in two files. The first says what to build:
+
+```toml
+# .workers/build.toml
+[source.wallet]
+repo = "github.com/workersio/skills"
+build = "docker build -t wallet examples/wallet/app && keep-image api wallet"
+images = ["api"]
+packages = ["requests==2.34.2", "certifi==2026.11.20", "charset-normalizer==3.5.3", "idna==3.22", "urllib3==2.8.1"]
+
+[setup.wallet]
+needs = ["wallet"]
+```
+
+The build runs on a machine of Workers, in the root of `repo`, at the branch that the run names. `repo` is yours, with `private = true` if it is private. `keep-image NAME TAG` hands an image over; on your own machine that command isn't there, so try only the `docker build`. `packages` are what your client imports, with all that those need.
+
+The second says what starts, before the setup, and what can break:
+
+```toml
+# .workers/services.toml
+schema = 1
+memory_mib = 1024
+python_path = ["py"]
+
+[[file]]
+from = "wallet/py"
+to = "py"
+
+[disks]
+data = 256
+
+[[container]]
+name = "api"
+image = "build:wallet/api"
+network = "bridge"
+args = ["/usr/local/bin/python3", "-u", "/wallet.py"]
+disk = { "/data" = "data" }
+ready = ["/usr/local/bin/python3", "-c", "import urllib.request as u; u.urlopen('http://10.77.0.2:8080/accounts')"]
+
+[part.api]
+address = "10.77.0.2"
+ports = [8080]
+
+[[fault]]
+kind = "process_killed"
+part = "api"
+```
+
+Four names must fit: `wallet` is the setup and the source, `api` is the image, the container, the part and the target in `fault_targets`. `wio lint` doesn't read these two files. All fields: [Build and services](https://workers.io/docs/sdk/build-and-services).
+
+**The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml`, `.workers/`, and `pyproject.toml`, with the dependency `workersio`. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
+
+**See every check fail** before you trust it: `wio.judge(never_negative, {"accounts": [{"balance": -5}]})` must answer "failed". Then try a broken copy.
+
+## 3. Start a run and read it
+
+**1. Lint:** `wio lint`, in the folder, before every run.
+Good: `Clean`, and the counts grew by what you added.
+
+**2. Start:** `wio run start wallet --branch main --limit 15m`
+`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, committed or not. Does Workers keep your model in a model repository? Then how your product is built (`build.toml` and its scripts, in `.workers`) comes from that repository's main branch.
+Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit.
+
+**3. Follow:** `wio run log RUN --follow`
+Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
+
+**4. The outcome:** `wio run view RUN`
+
+| It says | It means |
+|---|---|
+| `passed` | No check failed on the paths that this run tried. |
+| `failed` | At least one check was false on at least one path. |
+| `error` | It did not start, or it broke off: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend them, and start again. A fault on our side? Start again. |
+| `Not judged` | These checks had no case, or could not know. That is not a pass. |
+
+`Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`.
+
+Which model did it use? `wio run model RUN` lists its files, and `wio run model RUN promises.py` prints one. A run from a model folder has none there, so commit the folder before each run.
+
+**5. Why was a check not judged?** `wio run log RUN --all-branches --steps --kind note | grep overdraw_answers_409 | sed 's/.*decided: //' | sort | uniq -c`
+Good: each reason with its count, such as `5431 no call of withdraw`. A failed check has some too. If it never judged: more time, or better inputs.
+
+**6. The failures:** `wio run failures RUN`
+
+```
+FAILURE CAN PLAY STEP BRANCH STEPS ISSUE CHECK                          WHAT IT SAID
+F1      yes        17 #17      419 -     accounts:never_negative        balances below zero: [{'name': 'alice', 'balance': -1}]
+F2      yes        17 #17      537 -     accounts:overdraw_answers_409  asked for 1, held 0, answered 200
+F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused, but money moved
+```
+
+F1 and F2 broke at the same step: one cause, two checks. One check can also fill several lines, for alice and for bob: compare the calls.
+
+**7. What led to one:** `wio replay show RUN F3`
+It plays nothing. It prints the calls, answers and faults before the failure. `$wio_made` says how `domains.py` made an input: `"gap":16,"listed":"alice"` is alice's balance plus 16. Then compare a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
+
+**8. Play it again:** `wio replay RUN F2`
+
+| Answer | Exit code | It means |
+|---|---:|---|
+| `The check failed in 3 of 3 plays on …` | 3 | It comes back. One play that fails the same check in the same way is enough. |
+| `The check did not fail in 3 plays on …` | 0 | It did not show again on this build. |
+| `Could not be played …` | 4 | You know nothing new. The next line says why. |
+
+Could not be played? Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
+
+**9. Who is wrong?** A mistake in the model comes back in every replay too. Read each call and answer, and ask in this order:
+1. The setup: did each part start, and stay up?
+2. A stand-in for another service: does the real one answer like this?
+3. The check: did it know enough? Did another call run beside this one?
+4. The promise: do your docs say it? If it is `assumed`, decide first whether you promise it.
+5. The product, if a real user can meet it, however rarely. It is no bug if your own rules forbid the input, or if somebody you trust would have to do wrong.
+
+Let somebody who did not find it answer the same, from the run and not from your opinion.
+
+F2 is the product: Alice had 0, asked for 1, and got it. F3 is the check: a deposit ran beside the refused withdrawal and moved the money. It must skip a call that has another one beside it.
+
+**10. You mended the model? Start a new run.** A replay takes the model of the failed run, not your folder. Look for two things: the false alarm is gone, and a real failure still shows.
+
+**11. Look closer with a narrow run:**
+
+```
+wio run start wallet --branch main --limit 15m --resources accounts --faults process_killed
+```
+
+`--faults none` breaks nothing. `--option NAME=VALUE` changes one option of the setup. A wrong name starts no run, and the answer lists the right ones.
+
+## 4. File a bug and check a fix
+
+A failed check is not a bug yet. Steps 8 and 9 come first.
+
+**12. Is it known?** `wio issue list --status all`
+There are 50 on a page; `--page 2` shows the next. Compare what happens, not the titles. The same cause? Add this run to that issue, and stop here:
+
+```
+wio issue link BUG-14 --run RUN --path 17 --check accounts:overdraw_answers_409
+```
+
+`--path` is the branch of the run that failed.
+
+**13. Write the title:** what goes wrong, and when, in a user's words.
+Good: "A withdrawal larger than the balance is paid out". Not good: "overdraw_answers_409 fails".
+
+**14. Write the text,** in a file `bug.md`:
+
+```
+**What we did**, on commit COMMIT, setup `wallet`, no fault:
+1. Opened the account alice. It holds 0.
+2. Withdrew 1 from alice.
+
+**What came back:** 200, and the balance is -1.
+
+**What should have come:** 409, and the balance stays 0.
+The docs say: "409 when the balance is too low" (P-WD-1).
+
+**How often:** 3 of 3 plays. See it: `wio replay RUN F2`
+```
+
+`COMMIT` stands in `wio run view RUN`, in the line `Commit:`. If the failure could not be played, write "3 of 3 runs of this script" as the last line, and add the script. Six steps at most, and no call that the failure doesn't need.
+
+**15. Choose how bad it is.** First, what does the user lose?
+
+| Level | What is lost |
+|---|---|
+| `critical` | Data is lost, wrong, or shown to somebody who may not see it. Or much money is gone for good. |
+| `high` | Some money is gone for good, or out of reach. Or the service is down, or refuses its users. |
+| `medium` | A small loss, or it is slow. |
+| `low` | Nothing: it only looks wrong, or trying again helps. |
+
+Then go one level down if the loss heals by itself or on a retry, and one more if only a forced kill brings it. The example is `critical`: the stored balance is wrong, and a plain call does it.
+
+**16. File it:**
+
+```
+wio issue create "A withdrawal larger than the balance is paid out" --severity critical \
+  --file bug.md --run RUN --path 17 --check accounts:overdraw_answers_409
+```
+
+Good: it prints the key. The same command sent again files nothing more.
+
+**17. Play it on the fix:** `wio replay RUN F2 --branch fix/overdraw`
+Good: `The check did not fail in 3 plays on …`. That is a first sign, not a proof. `Could not be played` tells nothing about the fix.
+
+**18. Look around the fix:** `wio run start wallet --branch fix/overdraw --limit 15m`
+Good: in `wio run view RUN`, your check did not fail and does not stand under `Not judged`. Then try the neighbours, because a fix is often made for the example in the text: one more than the balance, exactly the balance, two withdrawals at once.
+
+**19. Close it:** `wio issue close BUG-14 --fixed FULL_COMMIT_HASH`
+Do this in a clone that holds the commit. It opens again when you link a failure of a later run of your default branch. By hand: `wio issue reopen BUG-14`.
+Was it no bug? Mend the check first, then `wio issue close BUG-14 --reason notABug --note "The check missed a deposit beside it."` The other reasons are `wontFix` and `duplicate`.
+
+## Rules
+
+1. Write each thing once. The setup decides what is on.
+2. One check judges one promise, and never takes the right answer from the one it judges. It skips what it can't know.
+3. Choose inputs by kind, at and around each limit, never for one known bug.
+4. Read every failure, not only the first, and look at the answers. If every call was refused, the checks behind them prove nothing.
+5. A fault counts only where the log shows it. After a narrow run, say what was off, and start a wide one too.
+6. No two runs are equal, each draws anew. Compare several of one setup, by steps and not by minutes.
+7. A pass says only this: no check failed on these paths, in this setup, with these faults, in this time.
+8. One cause is one issue, also when several checks failed. A new cause on an old check is a new issue.
+9. Write what was seen, not a guessed cause. Claim no more than the run or the script shows, and quote the promise.
+10. Never play it against a live service, and put no password or key into the text.
+11. Don't rewrite an issue that somebody works on. Link the new run instead.
+12. One pass never means fixed. It takes several tries, on a version not older than the one that failed, and the case in other words.

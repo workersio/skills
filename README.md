@@ -1,16 +1,17 @@
-# Skills for testing your product with Workers
+# A skill for testing your product with Workers
 
 [Workers](https://workers.io) runs your product, makes the calls that your users make, breaks things on purpose, and
 checks what your product promises. What it promises and how it is called stand in a **model**, a folder of Python that
-you change like your own code. These three skills teach your coding agent to work on it.
+you change like your own code. This skill teaches your coding agent to work on it.
 
-| Skill | Load it to |
-|---|---|
-| [build-a-model](plugins/wio/skills/build-a-model/SKILL.md) | write or change a model: promises, flows, inputs, resources, checks, faults, setups |
-| [read-a-run](plugins/wio/skills/read-a-run/SKILL.md) | start a run, and find out what failed, what held and what was never judged |
-| [file-a-bug](plugins/wio/skills/file-a-bug/SKILL.md) | play a failure again, decide who is wrong, and write it up |
+The skill is one file, [wio](plugins/wio/skills/wio/SKILL.md), in the order of the work:
 
-Each is one page. They are plain Markdown, so you can read them yourself, or hand one to any agent.
+1. **The words:** promise, flow, input, resource, check, fault, setup, run, branch.
+2. **Build or change a model,** and say how your product is built and started.
+3. **Start a run and read it:** what failed, what held, what was never judged, and who is wrong.
+4. **File a bug and check a fix.**
+
+It is plain Markdown, so you can read it yourself, or hand it to any agent.
 
 ## Install
 
@@ -34,7 +35,7 @@ codex plugin marketplace add workersio/skills
 codex plugin add wio@wio
 ```
 
-The skills use the command `wio`:
+The skill uses the command `wio`:
 
 ```sh
 npm install -g @workersio/cli
@@ -46,7 +47,7 @@ A model also needs Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and o
 
 ## See a small model
 
-[examples/wallet](examples/wallet) is the example of build-a-model, as files:
+[examples/wallet](examples/wallet) is the example of the skill, as files, with the small wallet that it tests:
 
 ```sh
 git clone https://github.com/workersio/skills
@@ -54,11 +55,11 @@ cd skills/examples/wallet
 wio lint
 ```
 
-## Change them
+## Change it
 
-Open a pull request. A skill stays one page of at most 1,000 words and says only what holds today. The rest stands in
+Open a pull request. The skill stays one file and says only what holds today. The rest stands in
 the [docs](https://workers.io/docs); for an agent, they are one file: https://workers.io/docs/llms-full.txt.
 
-Tried with `wio` 0.28.3 and version 0.6.4 of the Python library that a model uses.
+Tried with `wio` 0.28.4 and `workersio` 0.6.5.
 
 MIT, see [LICENSE](LICENSE).

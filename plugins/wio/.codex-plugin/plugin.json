@@ -1,7 +1,7 @@
 {
   "name": "wio",
   "version": "1.0.0",
-  "description": "Three skills for work on a Workers model: build it, start and read a run, and write up a bug.",
+  "description": "One skill for work on a Workers model: build it, start and read a run, and write up a bug.",
   "author": {
     "name": "workers.io",
     "url": "https://github.com/workersio"
@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "Workers",
     "shortDescription": "Build a model, read a run, write up a bug.",
-    "longDescription": "A model says what your product promises and how it is called. Workers runs your product against it and breaks things on purpose. These skills teach your agent to write the model, to start and read a run, and to write up what it finds.",
+    "longDescription": "A model says what your product promises and how it is called. Workers runs your product against it and breaks things on purpose. This skill teaches your agent to write the model, to start and read a run, and to write up what it finds.",
     "developerName": "workers.io",
     "category": "Productivity",
     "capabilities": [
