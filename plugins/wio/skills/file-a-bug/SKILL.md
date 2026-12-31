@@ -52,7 +52,7 @@ The docs say: "409 when the balance is too low" (P-WD-1).
 **How often:** 3 of 3 plays. See it: `wio replay RUN F2`
 ```
 
-Six steps at most. Leave out each call that the failure doesn't need.
+`COMMIT` stands in `wio run view RUN`, in the line `Commit:`. If the failure could not be played, write "3 of 3 runs of this script" as the last line, and add the script. Six steps at most. Leave out each call that the failure doesn't need.
 
 **6. Choose how bad it is.** First, what does the user lose?
 
@@ -63,7 +63,7 @@ Six steps at most. Leave out each call that the failure doesn't need.
 | `medium` | A small loss, or it is slow. |
 | `low` | Nothing: it only looks wrong, or trying again helps. |
 
-Then go one level down if it comes back by itself or on a retry, and one more if only a forced kill brings it. The example is `critical`: the stored balance is wrong, and a plain call does it.
+Then go one level down if the loss heals by itself or on a retry, and one more if only a forced kill brings it. The example is `critical`: the stored balance is wrong, and a plain call does it.
 
 **7. File it:**
 
@@ -88,10 +88,9 @@ Was it no bug? `wio issue close BUG-14 --reason notABug --note "The check missed
 
 ## Rules
 
-1. **Replay before you file,** and find out who is wrong.
-2. **One cause is one issue,** also when several checks failed. A new cause on an old check is a new issue.
-3. **Write what was seen, not a guessed cause.** Claim no more than the run or the script shows.
-4. **Quote the promise.** If your docs don't have it, decide first whether you promise it.
-5. **Never play it against a live service,** and put no password or key into the text.
-6. **Don't rewrite an issue that somebody works on.** Link the new run instead.
-7. **One pass never means fixed.** It takes several tries, on a version that is not older than the one that failed, and the case in other words.
+1. **One cause is one issue,** also when several checks failed. A new cause on an old check is a new issue.
+2. **Write what was seen, not a guessed cause.** Claim no more than the run or the script shows.
+3. **Quote the promise.** If your docs don't have it, decide first whether you promise it.
+4. **Never play it against a live service,** and put no password or key into the text.
+5. **Don't rewrite an issue that somebody works on.** Link the new run instead.
+6. **One pass never means fixed.** It takes several tries, on a version that is not older than the one that failed, and the case in other words.

@@ -37,10 +37,10 @@ Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first
 
 `Totals:` ends with the faults. `0 faults` means that nothing was broken, whatever the setup offers: this run says nothing about faults.
 
-Which model did it use? `wio run model RUN` lists its files, and `wio run model RUN promises.py` prints one. A run from a model folder has none there.
+Which model did it use? `wio run model RUN` lists its files, and `wio run model RUN promises.py` prints one. A run from a model folder has none there, so commit the folder before each run.
 
-**6. Why was a check not judged?** `wio run log RUN --all-branches --steps --kind note | grep -m3 overdraw_answers_409`
-Good: a reason, such as `not decided: no call of withdraw`. Then the run needs more time, or the flow better inputs.
+**6. Why was a check not judged?** `wio run log RUN --all-branches --steps --kind note | grep overdraw_answers_409 | sed 's/.*decided: //' | sort | uniq -c`
+Good: each reason with its count, such as `5431 no call of withdraw`. A failed check, as here, has some too. If it never judged: more time, or better inputs.
 
 **7. The failures:** `wio run failures RUN`
 
@@ -51,10 +51,10 @@ F2      yes        17 #17      537 -     accounts:overdraw_answers_409  asked fo
 F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused, but money moved
 ```
 
-F1 and F2 broke at the same step: one cause, two checks.
+F1 and F2 broke at the same step: one cause, two checks. One check can also fill several lines, for alice and for bob: compare the calls.
 
 **8. What led to one:** `wio replay show RUN F3`
-It plays nothing. It prints the calls, answers and faults before the failure. Then look at a path that went well from the same point: `wio run branches RUN` shows them, `wio run log RUN --branch 10 --path` prints one.
+It plays nothing. It prints the calls, answers and faults before the failure. `$wio_made` says how `domains.py` made an input: `"gap":16,"listed":"alice"` is alice's balance plus 16. Then look at a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
 
 **9. Who is wrong?** Ask in this order:
 1. The setup: did each part start, and stay up?
@@ -71,7 +71,7 @@ F2 is the product: Alice had 0, asked for 1, and got it. F3 is the check: a depo
 |---|---:|---|
 | `The check failed in 3 of 3 plays on …` | 3 | It comes back. Step 9 says whose fault it is. |
 | `The check did not fail in 3 plays on …` | 0 | It did not show again on this build. |
-| `Could not be played …` | 4 | You know nothing new. The next line says why. |
+| `Could not be played …` | 4 | You know nothing new. The next line says why. Play the calls with a script (`file-a-bug`, step 1). |
 
 On another version: `wio replay RUN F2 --branch fix/overdraw`.
 
@@ -89,10 +89,9 @@ wio run start wallet --branch main --limit 15m --resources accounts --faults pro
 
 ## Rules
 
-1. **Not judged is not passed, and `error` is no verdict.**
-2. **Read every failure,** not only the first.
-3. **Look at the answers.** If every call was refused, the checks behind them prove nothing.
-4. **A fault counts only where the log shows it:** `wio run log RUN --all-branches --steps --kind fault`.
-5. **A narrow run says nothing about what was off.** Say what was off, and start a wide one too.
-6. **No two runs are equal,** each draws anew. Compare several of one setup, by steps and not by minutes.
-7. **A pass says only this:** no check failed on these paths, in this setup, with these faults, in this time.
+1. **Read every failure,** not only the first.
+2. **Look at the answers.** If every call was refused, the checks behind them prove nothing.
+3. **A fault counts only where the log shows it:** `wio run log RUN --all-branches --steps --kind fault`.
+4. **A narrow run says nothing about what was off.** Say what was off, and start a wide one too.
+5. **No two runs are equal,** each draws anew. Compare several of one setup, by steps and not by minutes.
+6. **A pass says only this:** no check failed on these paths, in this setup, with these faults, in this time.
