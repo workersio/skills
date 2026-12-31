@@ -15,6 +15,12 @@ def an_order_is_found(look_up: Flow) -> None:
     expect(look_up.status != 404, f"order {look_up.inputs['number']} answered 404")
 
 
+@check(promise="P-BACK-1", at="end")
+def the_shop_is_back(answers: Resource) -> None:
+    """At the end the shop answers. If it doesn't, no other check can say what is lost."""
+    expect(answers.now[0]["is_up"], "the shop does not answer")
+
+
 @check(promise="P-KEPT-1", at="end")
 def confirmed_orders_are_kept(orders: Resource, place: History) -> None:
     """At the end the database holds each order that was answered with 201."""

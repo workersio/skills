@@ -9,4 +9,4 @@
 | `.workers/services.toml` | the three containers, the disk of the database, and the fault |
 | everything else | the model |
 
-[Build and services](https://workers.io/docs/sdk/build-and-services) explains the two files, line by line beside the compose file.
+[Start your product in a run](https://workers.io/docs/sdk/start-your-product) explains the two files, line by line beside the compose file.

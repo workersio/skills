@@ -17,3 +17,9 @@ class Shop(Orders):
             return SimpleNamespace(status_code=answer.status, body=json.loads(answer.read()))
         finally:
             connection.close()
+
+    def is_up(self) -> bool:
+        try:
+            return self.send("GET", "/orders").status_code == 200
+        except (OSError, http.client.HTTPException):
+            return False
