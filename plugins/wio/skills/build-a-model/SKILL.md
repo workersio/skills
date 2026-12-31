@@ -70,7 +70,7 @@ def never_negative(accounts: Resource) -> None:
     expect(all(a["balance"] >= 0 for a in accounts.now), f"{accounts.now}")
 ```
 
-A parameter's name picks a flow or a resource. `skip_unless` says why it judges nothing. `accounts.before` has the rows from before the call; other calls may run beside it. In your main model, at most 16 checks for a promise: runs take no commit with more.
+A parameter's name picks a flow or a resource. `skip_unless` says why it judges nothing. `accounts.before` has the rows from before the call; other calls may run beside it.
 
 **6. A fault** is what may go wrong. The run picks the moment.
 
