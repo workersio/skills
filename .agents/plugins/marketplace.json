@@ -1,7 +1,7 @@
 {
   "name": "wio",
   "interface": {
-    "displayName": "@workersio/skills"
+    "displayName": "Workers"
   },
   "plugins": [
     {

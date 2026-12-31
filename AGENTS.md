@@ -1,34 +1,15 @@
 # AGENTS.md
 
-This repository packages the `wio` testing workflow skill and plugin for Codex, Claude Code, and other coding agents.
+This repository holds three skills for work on a Workers model, packaged as one plugin for Claude Code and Codex.
 
-## Canonical Paths
+| Path | What it is |
+|---|---|
+| `plugins/wio/skills/*/SKILL.md` | the skills; each says a thing once, and names the other two where it leans on them |
+| `plugins/wio/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | the plugin and its entry, for Claude Code |
+| `plugins/wio/.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | the same for Codex |
 
-- Plugin: `plugins/wio`
-- Skill source: `plugins/wio/skills/wio/SKILL.md`
-- References: `plugins/wio/skills/wio/references/`
-- Hook script: `plugins/wio/skills/wio/scripts/test-review-reminder.py`
-- Claude plugin manifest: `plugins/wio/.claude-plugin/plugin.json`
-- Claude marketplace: `.claude-plugin/marketplace.json`
-- Claude plugin subagents: `plugins/wio/agents/`
-- Claude project subagents: `.claude/agents/` when copied for project-local use
-- Claude hooks: `.claude/settings.json`
-- Codex plugin manifest: `plugins/wio/.codex-plugin/plugin.json`
-- Codex marketplace: `.agents/plugins/marketplace.json`
-- Codex subagents: `.codex/agents/`
-- Codex hooks: `.codex/hooks.json`
-
-## Maintenance Rules
-
-- Do not remove existing reference context.
-- Keep `plugins/wio/skills/wio/SKILL.md` concise and route detailed testing guidance through `plugins/wio/skills/wio/references/index.md`.
-- Keep `plugins/wio/skills/wio` as the source of truth for WIO workflow and testing references.
-- Keep test review strict: low-value tests should be marked `REDO` or `REMOVE`, not accepted for coverage.
-- When adding a reference topic, add both `overview.md` and `tools.md`, then link it from the WIO reference index.
-- Do not create separate `scan`, `test`, `workload`, `review`, or `doctor` skills. They are command modes inside the single `wio` skill.
-- Do not duplicate references under plugin, cloud, Claude, command, hook, or subagent folders.
-- Subagents may inspect, challenge, and review, but the main agent writes tests and applies the final `KEEP`, `REDO`, or `REMOVE` decision.
-- Claude Code plugins discover Markdown subagents from the plugin root `agents/` directory; project-local Claude Code discovers them from `.claude/agents/`.
-- Codex discovers TOML custom agents from `.codex/agents/`. Codex plugins do not replace that project custom-agent location.
-- Keep marketplace entries in the official host locations: `.agents/plugins/marketplace.json` for Codex and `.claude-plugin/marketplace.json` for Claude Code.
-- Keep install instructions in `README.md` explicit enough that Codex or Claude can run native marketplace/plugin commands and copy host-specific agent files without a helper script.
+- A skill is one page: at most 1,000 words, plain words, no rule without a use today.
+- Every command in a skill is one that the newest published `wio` has, and every example passes `wio lint`.
+- The example is the small wallet in all three. No real company, run or bug in any of them.
+- A changed skill gets a new version number in both plugin files and the Claude marketplace entry, and a line in
+  `CHANGELOG.md`.

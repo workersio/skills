@@ -2,6 +2,10 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.0.0
+
+- Three skills for work on a Workers model: `build-a-model`, `read-a-run`, `file-a-bug`.
+
 ## 0.1.0
 
 - Initial skill and plugin package.

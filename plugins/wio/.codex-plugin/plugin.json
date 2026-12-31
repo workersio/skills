@@ -1,7 +1,7 @@
 {
   "name": "wio",
-  "version": "0.1.0",
-  "description": "Testing workflow skill for high-value test discovery, strategy selection, focused implementation, realistic workload generation, strict review, and suite health diagnostics.",
+  "version": "1.0.0",
+  "description": "Three skills for work on a Workers model: build it, start and read a run, and write up a bug.",
   "author": {
     "name": "workers.io",
     "url": "https://github.com/workersio"
@@ -11,17 +11,16 @@
   "license": "MIT",
   "keywords": [
     "testing",
-    "tests",
-    "quality",
-    "codex",
+    "model",
+    "workers",
     "skills"
   ],
   "skills": "./skills/",
   "hooks": "./hooks/hooks.json",
   "interface": {
-    "displayName": "@workersio/skills",
-    "shortDescription": "Write better tests, not more tests.",
-    "longDescription": "@workersio/skills gives coding agents a rigorous testing workflow for discovering valuable test candidates, choosing the right strategy, writing focused tests, generating realistic replayable workloads, reviewing test value with KEEP/REDO/REMOVE decisions, and diagnosing suite health.",
+    "displayName": "Workers",
+    "shortDescription": "Build a model, read a run, write up a bug.",
+    "longDescription": "A model says what your product promises and how it is called. Workers runs your product against it and breaks things on purpose. These skills teach your agent to write the model, to start and read a run, and to write up what it finds.",
     "developerName": "workers.io",
     "category": "Productivity",
     "capabilities": [
@@ -30,10 +29,9 @@
     ],
     "websiteURL": "https://github.com/workersio/skills",
     "defaultPrompt": [
-      "$wio scan checkout",
-      "$wio test billing eligibility regression",
-      "$wio workload onboarding session",
-      "$wio doctor API test suite"
+      "Add a check for this promise to our model",
+      "Start a run of my branch and tell me what failed",
+      "Play this failure again and write it up"
     ],
     "brandColor": "#2563EB"
   }
