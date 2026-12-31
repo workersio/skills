@@ -1,11 +1,11 @@
 ---
 name: wio
-description: Load before you write or change a Workers model of a product (the folder that `wio lint` checks), when you start a run, read what came back or play a failure again, and when you file, link or close an issue.
+description: Load before you write or change a Workers model of a product (the folder that `wio lint` checks), when you start a run with `wio`, read what came back or play a failure again, and when you file, link or close a `wio` issue or check its fix.
 ---
 
 # Work on a Workers model
 
-A model is a folder of Python that says what your product promises. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet); its runs and its bug are made up.
+A model is a folder of Python that says what your product promises. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet) with deposits. The withdrawals, the runs and the bug below are made up.
 
 `RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`.
 
@@ -21,7 +21,7 @@ A model is a folder of Python that says what your product promises. A run starts
 | Fault | what may go wrong. The run picks the moment |
 | Setup | which parts are on, and what may break |
 | Run | many paths through one setup, judged after each step |
-| Branch | one path of a run, such as `#17`. Only in `--branch main` it is a branch of your product |
+| Branch | one path of a run, such as `#17`. After `wio run start` and `wio replay`, `--branch` is a branch of your product |
 
 ## 2. Build or change a model
 
@@ -35,7 +35,7 @@ dict(id="P-AMT-1", holds="per call", surface="external", source="docs", cite="do
      says="An amount of zero or less is refused.", quote="400 unless amount is above zero"),
 ```
 
-Not in your docs? `source="assumed"`, and `rests_on="why"` for `quote` and `cite`. Aim for 5 to 20, each with any number of checks. A small rule is no promise of its own: name it in the `details` of a bigger one.
+Not in your docs? `source="assumed"`, and `rests_on="why"` in place of `quote` and `cite`. Aim for 5 to 20, each with any number of checks. A small rule is no promise of its own: name it in the `details` of a bigger one.
 
 **A flow:**
 
@@ -120,9 +120,9 @@ packages = ["requests==2.34.2", "certifi==2026.11.20", "charset-normalizer==3.5.
 needs = ["wallet"]
 ```
 
-The build runs on a machine of Workers, in the root of `repo`, at the branch that the run names. `repo` is yours, with `private = true` if it is private. `keep-image NAME TAG` hands an image over; on your own machine that command isn't there, so try only the `docker build`. `packages` are what your client imports, with all that those need.
+The build runs on a machine of Workers, in the root of `repo`, at the branch that the run names. `repo` is yours. A private one needs `private = true`, and is the repository that your project is connected to. `keep-image NAME TAG` hands an image over; on your own machine that command isn't there, so try only the `docker build`. `packages` are what your client imports, with all that those need, each as a wheel for any system or for Alpine Linux.
 
-The second says what starts, before the setup, and what can break:
+The second says what starts, before the setup, and what a run may break. It kills `api`, and starts it again:
 
 ```toml
 # .workers/services.toml
@@ -154,9 +154,15 @@ kind = "process_killed"
 part = "api"
 ```
 
-Four names must fit: `wallet` is the setup and the source, `api` is the image, the container, the part and the target in `fault_targets`. `wio lint` doesn't read these two files. All fields: [Build and services](https://workers.io/docs/sdk/build-and-services).
+Four names must each stay the same wherever they stand:
+- the setup, `wallet`: the function and `[setup.wallet]`
+- the source, `wallet`: in `needs`, `build:wallet/api` and `wallet/py`
+- the image, `api`: in `images`, `keep-image` and `build:wallet/api`
+- the container, `api`: also the part, and the target in `fault_targets`
 
-**The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml`, `.workers/`, and `pyproject.toml`, with the dependency `workersio`. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
+`wio lint` doesn't read these two files. All fields: [Build and services](https://workers.io/docs/sdk/build-and-services). The page doesn't open for you? Search https://workers.io/docs/llms-full.txt for `services.toml`.
+
+**The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `.workers/`, and `pyproject.toml`, with the dependency `workersio`. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
 
 **See every check fail** before you trust it: `wio.judge(never_negative, {"accounts": [{"balance": -5}]})` must answer "failed". Then try a broken copy.
 
@@ -167,7 +173,7 @@ Good: `Clean`, and the counts grew by what you added.
 
 **2. Start:** `wio run start wallet --branch main --limit 15m`
 `ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, committed or not. Does Workers keep your model in a model repository? Then how your product is built (`build.toml` and its scripts, in `.workers`) comes from that repository's main branch.
-Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit.
+Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit, the start of your product does.
 
 **3. Follow:** `wio run log RUN --follow`
 Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
@@ -178,7 +184,7 @@ Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first
 |---|---|
 | `passed` | No check failed on the paths that this run tried. |
 | `failed` | At least one check was false on at least one path. |
-| `error` | It did not start, or it broke off: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend them, and start again. A fault on our side? Start again. |
+| `error` | It did not start, or it broke off: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend the build, and start again. A fault on our side? Start again. |
 | `Not judged` | These checks had no case, or could not know. That is not a pass. |
 
 `Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`.
@@ -210,7 +216,7 @@ It plays nothing. It prints the calls, answers and faults before the failure. `$
 | `The check did not fail in 3 plays on …` | 0 | It did not show again on this build. |
 | `Could not be played …` | 4 | You know nothing new. The next line says why. |
 
-Could not be played? Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
+Could not be played, or refused? A repository that was connected only lately may not be ready for it yet. Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
 
 **9. Who is wrong?** A mistake in the model comes back in every replay too. Read each call and answer, and ask in this order:
 1. The setup: did each part start, and stay up?
@@ -273,7 +279,7 @@ The docs say: "409 when the balance is too low" (P-WD-1).
 | `critical` | Data is lost, wrong, or shown to somebody who may not see it. Or much money is gone for good. |
 | `high` | Some money is gone for good, or out of reach. Or the service is down, or refuses its users. |
 | `medium` | A small loss, or it is slow. |
-| `low` | Nothing: it only looks wrong, or trying again helps. |
+| `low` | Nothing: it only looks wrong, or annoys. |
 
 Then go one level down if the loss heals by itself or on a retry, and one more if only a forced kill brings it. The example is `critical`: the stored balance is wrong, and a plain call does it.
 

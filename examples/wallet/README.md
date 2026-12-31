@@ -12,7 +12,7 @@ It needs the command `wio` (`npm install -g @workersio/cli`) and [uv](https://do
 and run `wio lint`. It prints:
 
 ```
-Clean · 2 promises, 1 flow, 1 resource, 2 checks, 1 fault
+Clean · 4 promises, 2 flows, 1 resource, 4 checks, 1 fault
 ```
 
 Then change something and run it again. In `checks/accounts.py`, for example, let the first check name a promise that

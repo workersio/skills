@@ -10,7 +10,7 @@ This repository holds one skill for work on a Workers model, packaged as a plugi
 | `plugins/wio/.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | the same for Codex |
 
 - The skill says each thing once, in plain words, with no rule that has no use today. No reference pages beside it.
-- Every command in it is one that the newest published `wio` has, and every example passes `wio lint`.
+- Every command in it is one that the newest published `wio` has, and every Python example passes `wio lint`.
 - The example is the small wallet everywhere. No real company, run or bug.
 - A changed skill gets a new version number in both plugin files and the Claude marketplace entry, and a line in
   `CHANGELOG.md`.

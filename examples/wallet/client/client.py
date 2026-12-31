@@ -10,3 +10,9 @@ class Wallet(requests.Session, Accounts):
 
     def request(self, method, path, **options):
         return super().request(method, self.url + path, timeout=30, **options)
+
+    def is_up(self):
+        try:
+            return self.get("/accounts").ok
+        except requests.ConnectionError:
+            return False

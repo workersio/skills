@@ -1,11 +1,11 @@
-"""The wallet that the model tests: accounts with balances, on port 8080. Each deposit is on the disk before it is answered."""
+"""The wallet that the model tests: accounts with balances, on port 8080. Each move is on the disk before it is answered."""
 
 import json
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-LOG = "/data/deposits.jsonl"
+LOG = "/data/moves.jsonl"
 balances = {"alice": 0, "bob": 0}
 one_at_a_time = threading.Lock()
 
@@ -28,7 +28,11 @@ class Wallet(BaseHTTPRequestHandler):
             return self.answer(400, "the amount must be above zero")
         if account not in balances:
             return self.answer(404, "no such account")
+        if self.path == "/withdraw":
+            amount = -amount
         with one_at_a_time:
+            if balances[account] + amount < 0:
+                return self.answer(409, "the balance is too low")
             with open(LOG, "a") as log:
                 log.write(json.dumps([account, amount]) + "\n")
                 log.flush()
