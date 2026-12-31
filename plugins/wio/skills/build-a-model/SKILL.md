@@ -11,7 +11,7 @@ A model is a folder of Python that says what your product promises. A run starts
 
 ## The seven parts
 
-**1. A promise** is one sentence that users rely on, in the words of your docs.
+**1. A promise** is one sentence that users rely on, in your docs' words.
 
 ```python
 # promises.py, in the list PROMISES; holds: "per call", "always" or "at end"
@@ -19,7 +19,7 @@ dict(id="P-AMT-1", holds="per call", surface="external", source="docs", cite="do
      says="An amount of zero or less is refused.", quote="400 unless amount is above zero"),
 ```
 
-Not in your docs? `source="assumed"`, and `rests_on="why"` in place of `quote` and `cite`. Have as few as a person can read, grouped by part.
+Not in your docs? `source="assumed"`, and `rests_on="why"` for `quote` and `cite`. More than 20? Add `heading="Every amount is right"` to each: 5 to 20 guarantees in your users' words.
 
 **2. A flow** is one thing users do. It judges nothing.
 
@@ -33,7 +33,7 @@ def deposit(self, account: Account, amount: Amount) -> requests.Response:
 
 `client/client.py` takes the class in, or no run makes the call: `class Wallet(requests.Session, Accounts)`.
 
-**3. Inputs** say which values a flow can get. The run picks one.
+**3. Inputs** say which values the run may pick.
 
 ```python
 # domains.py
@@ -41,7 +41,7 @@ Amount = Annotated[int, domain("amount", doc="cents", legal=[1, 50, 500], edges=
 Account = Annotated[str, domain("account", ref=accounts, take="key", invalid=["nobody"])]
 ```
 
-`edges` lie at and past a limit, refused ones too. `ref` takes an existing row: a flow or setup creates some.
+`edges` lie at and past a limit. `ref` takes an existing row: a flow or setup creates some.
 
 **4. A resource** is what users can see. The run reads it around each step.
 
@@ -70,7 +70,7 @@ def never_negative(accounts: Resource) -> None:
     expect(all(a["balance"] >= 0 for a in accounts.now), f"{accounts.now}")
 ```
 
-A parameter's name picks a flow or a resource. `skip_unless` says why it judges nothing. `accounts.before` has the rows from before the call; other calls may run beside it. At most 16 checks for a promise; with more, runs keep your last model.
+A parameter's name picks a flow or a resource. `skip_unless` says why it judges nothing. `accounts.before` has the rows from before the call; other calls may run beside it. In your main model, at most 16 checks for a promise: runs take no commit with more.
 
 **6. A fault** is what may go wrong. The run picks the moment.
 
@@ -88,13 +88,13 @@ def wallet():
     yield {"wallet": Wallet("http://10.77.0.2:8080")}
 ```
 
-Handing over `wallet` switches on `accounts`, which takes it. Your containers stand in `.workers/services.toml` and start first. A `[[fault]]` there, with `kind = "process_killed"` and `part = "api"`, lets the run kill `api` and restart it. Search the [docs](https://workers.io/docs/llms-full.txt) for `services.toml`.
+Handing over `wallet` switches on `accounts`, which takes it. Your containers stand in `.workers/services.toml` and start first. There, `[part.api]` with its `address`, and a `[[fault]]` with `kind = "process_killed"` and `part = "api"`, let the run kill `api` and restart it. Search the [docs](https://workers.io/docs/llms-full.txt) for `services.toml`.
 
 ## The folder
 
-`promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml`, `.workers/`, and `pyproject.toml`, which names the library. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
+`promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml`, `.workers/`, and `pyproject.toml`, naming the library. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
 
-`wio lint` must say "Clean" before every run. That is its shape only: a run shows which checks were never judged.
+`wio lint` must say "Clean" before every run. Only a run shows which checks were never judged.
 
 ## Five rules
 
