@@ -1,7 +1,8 @@
 """Holds the skill wio and the folder examples/wallet to each other and to the library that is installed.
 
 Every example on the page must stand in the folder, line for line, and `wio lint` must find the folder clean.
-Run it with the Python that has the library: `.venv/bin/python tools/check_example.py`.
+Run it in an active environment that has the library, or wio finds none:
+`source .venv/bin/activate && python tools/check_example.py`.
 """
 
 import importlib.metadata

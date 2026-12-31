@@ -56,7 +56,7 @@ def deposit(self, account: Account, amount: Amount) -> requests.Response:
 Amount = Annotated[int, domain("amount", doc="cents", legal=[1, 50, 500], edges=[0])]
 Account = Annotated[str, domain("account", ref=accounts, take="key", invalid=["nobody"])]
 
-# A withdrawal is drawn around the balance: at it, below it, and one more than it.
+# A withdrawal is drawn around the balance of an account: at it, below it, and above it.
 Balance = Annotated[int, domain("balance", ref=accounts, take="balance")]
 Gap = Annotated[int, domain("gap", doc="cents above the balance", legal=[-50, -1, 0], edges=[1, 50])]
 Withdrawal = Annotated[int, domain("withdrawal", of=[Balance, Gap], make=lambda balance, gap: balance + gap)]
@@ -128,7 +128,7 @@ process_killed = fault("process_killed")
 ```python
 # setups/wallet.py
 def back(handles, name, part):
-    """After a fault NAME is over only when this answers True: the product serves again."""
+    """What to ask after a fault: it is over only when `is_up` answers True."""
     return handles["wallet"].is_up
 
 @setup(fault_targets={"process_killed": ["api"]}, fault_wait=back)
@@ -138,7 +138,7 @@ def wallet():
 
 Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
 
-**A model with a fault needs a check with `at="end"`.** The read right after a kill comes too early, while `api` still starts, and judges nothing. Only with such a check does the run wait until everything is up again, read, and judge all the checks that look at rows.
+**A model with a fault needs a check with `at="end"`.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check that takes no flow. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
 
 **How your product is built and started** stands in two files. The first says what to build:
 
@@ -240,7 +240,7 @@ F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused,
 F1 and F2 broke at the same step: one cause, two checks. One check can also fill several lines, for alice and for bob: compare the calls.
 
 **7. What led to one:** `wio replay show RUN F3`
-It plays nothing. It prints the calls, answers and faults before the failure. `$wio_made` says how `domains.py` made an input: `"gap":16,"listed":"alice"` is alice's balance plus 16. Then compare a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
+It plays nothing. It prints the calls, answers and faults before the failure. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. Then compare a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
 
 **8. Play it again,** once the run is over: `wio replay RUN F2`
 
