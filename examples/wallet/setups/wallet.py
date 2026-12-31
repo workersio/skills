@@ -4,7 +4,7 @@ from ..client.client import Wallet
 
 
 def back(handles, name, part):
-    """After a fault the run waits until this answers True, and only then reads and judges."""
+    """After a fault NAME is over only when this answers True: the product serves again."""
     return handles["wallet"].is_up
 
 
