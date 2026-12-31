@@ -1,0 +1,38 @@
+schema = 1
+memory_mib = 2048
+
+[disks]
+orders = 512
+
+[[container]]
+name = "db"
+image = "docker.io/library/postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
+network = "bridge"
+env = { POSTGRES_PASSWORD = "secret", PGDATA = "/var/lib/postgresql/data/pgdata" }
+disk = { "/var/lib/postgresql/data" = "orders" }
+memory = { "/run/postgresql" = 1, "/tmp" = 64 }
+capabilities = ["CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_SETGID", "CAP_SETUID"]
+ready = ["/usr/lib/postgresql/17/bin/pg_isready", "-h", "10.77.0.2", "-U", "postgres"]
+
+[[container]]
+name = "cache"
+image = "docker.io/library/redis@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669"
+network = "bridge"
+memory = { "/data" = 64 }
+capabilities = ["CAP_CHOWN", "CAP_SETGID", "CAP_SETUID"]
+ready = ["/usr/local/bin/redis-cli", "ping"]
+
+[[container]]
+name = "app"
+image = "build:shop/server"
+network = "bridge"
+env = { DATABASE_URL = "postgresql://postgres:secret@10.77.0.2:5432/postgres", REDIS_URL = "redis://10.77.0.3:6379" }
+ready = ["/usr/local/bin/python3", "-c", "import urllib.request as u; u.urlopen('http://10.77.0.4:8000/orders')"]
+
+[part.db]
+address = "10.77.0.2"
+ports = [5432]
+
+[[fault]]
+kind = "process_killed"
+part = "db"

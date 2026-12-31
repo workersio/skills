@@ -1,0 +1,7 @@
+[source.shop]
+repo = "github.com/workersio/skills"
+build = "docker build -t shop examples/shop/app && keep-image server shop"
+images = ["server"]
+
+[setup.full]
+needs = ["shop"]
