@@ -1,7 +1,7 @@
 {
   "name": "wio",
-  "description": "Testing workflow skill for high-value test discovery, strategy selection, focused implementation, realistic workload generation, strict review, and suite health diagnostics.",
-  "version": "0.1.0",
+  "description": "One skill for work on a Workers model: build it, start and read a run, and write up a bug.",
+  "version": "1.0.0",
   "author": {
     "name": "workers.io",
     "url": "https://github.com/workersio"
@@ -11,9 +11,8 @@
   "license": "MIT",
   "keywords": [
     "testing",
-    "tests",
-    "quality",
-    "claude-code",
+    "model",
+    "workers",
     "skills"
   ]
 }

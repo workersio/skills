@@ -1,0 +1,36 @@
+name: The example holds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "24"
+      - name: Install the newest wio and the newest library
+        run: |
+          npm install -g @workersio/cli
+          python -m venv .venv
+          .venv/bin/pip install --upgrade workersio requests
+      - name: Lint examples/wallet and hold it to the page
+        # Without uv, wio finds the library only in an environment that is active.
+        run: |
+          source .venv/bin/activate
+          python tools/check_example.py

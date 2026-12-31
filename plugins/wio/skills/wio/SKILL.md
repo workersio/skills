@@ -1,357 +1,349 @@
 ---
 name: wio
-description: Testing workflow skill for finding high-value test candidates, writing focused tests, generating realistic workloads, reviewing test value, and diagnosing test-suite health. Use for prompts about what to test next, adding or improving tests, reviewing whether a test is worth keeping, low-signal or flaky tests, workload scenarios, or test-suite trust. Do not use for general QA discussion unless the user wants a concrete testing workflow or artifact.
-argument-hint: "[scan|test|workload|review|doctor] [target]"
-user-invocable: true
-metadata:
-  author: workers.io
-  version: "0.1.0"
+description: Load before you write or change a Workers model of a product (the folder that `wio lint` checks), when you start a run with `wio`, read what came back or play a failure again, and when you file, link or close a `wio` issue or check its fix.
 ---
 
-# WIO
+# Work on a Workers model
 
-WIO is one testing workflow skill with five command modes:
+A model is a folder of Python that says what your product promises. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet). The runs and the bug in parts 3 and 4 are made up: that wallet doesn't have it.
 
-- `scan`: find the highest-value test candidates for a codebase, change, or scope.
-- `test`: write one focused high-value test for a selected behavior, code path, or regression risk.
-- `workload`: generate a realistic, adversarial workload that adds a new failure surface, oracle, sequence, or coverage dimension with controlled variance, replay, and correctness invariants.
-- `review`: review a newly written or existing test for customer value, developer value, signal quality, and maintainability.
-- `doctor`: diagnose test-suite health problems in a codebase or scope.
+`RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`.
 
-Commands are accessed through `$wio`:
+## 1. The words
 
-| Command | What it does | Default reference |
-| --- | --- | --- |
-| `$wio scan [target]` | Find the highest-value test candidates for a codebase, change, or scope. | [Behavior To Test Map](references/behavior-to-test-map/overview.md) |
-| `$wio test [target]` | Discover a valuable candidate, pick strategy, write one test, validate, review, and keep only if valuable. | [Test Level Selection](references/test-level-selection/overview.md) |
-| `$wio workload [target]` | Generate a realistic workload that adds new bug-finding value beyond existing workloads, with important user tasks, adversarial edge cases, assertions, invariants, and controlled variance. | [Workload Modeling](references/workload-modeling/overview.md) |
-| `$wio review [target]` | Review a test for meaningful customer or developer value and return `KEEP`, `REDO`, or `REMOVE`. | [Test Oracles And Assertions](references/test-oracles-and-assertions/overview.md) |
-| `$wio doctor [target]` | Diagnose test-suite health problems in a codebase or scope. | [Test Suite Health Diagnostics](references/test-suite-health-diagnostics/overview.md) |
+| Word | What it is |
+|---|---|
+| Promise | one sentence that users rely on |
+| Flow | one thing users do. It judges nothing |
+| Input | which values the run may pick for a call |
+| Resource | what users can see. The run reads it around each step |
+| Check | compares with the right answer |
+| Fault | what may go wrong. The run picks the moment |
+| Setup | which parts are on, and what may break |
+| Run | many paths through one setup, judged after each step |
+| Branch | one path of a run, such as `#17`. After `wio run start` and `wio replay`, `--branch` is a branch of your product |
 
-Use [references/index.md](references/index.md) to route from code evidence and candidate failure modes to the right strategy references.
+## 2. Build or change a model
 
-## Reference Loading
+You have a model already? Start with its `README.md`.
 
-Do not pick a test strategy from memory or from the nearest existing test alone. First inspect the target code, public behavior, existing tests, fixtures, and test commands. Then identify candidate behaviors or workloads and their likely failure mechanisms. Only after candidates exist, load the references needed to choose the strategy.
+**A promise,** in the words of your docs:
 
-For every selected candidate, load at least one strategy reference that matches the failure mechanism before recommending or writing a test:
-
-- Load [Risk-Based Testing](references/risk-based-testing/overview.md) when priorities, customer impact, security/business risk, or limited test capacity decide what comes first.
-- Load [User Behavior Testing](references/user-behavior-testing/overview.md) when the behavior is a user journey, product workflow, API consumer flow, or operator task.
-- Load [Test Level Selection](references/test-level-selection/overview.md) before choosing unit, component, integration, contract, E2E, workload, synthetic, or monitoring coverage.
-- Load [Test Oracles And Assertions](references/test-oracles-and-assertions/overview.md) before writing or reviewing assertions, invariants, snapshots, workload checks, or any test whose failure signal is unclear.
-- Load [Test Data And Fixtures](references/test-data-and-fixtures/overview.md) when state setup, seeds, factories, cleanup, permissions, or data realism affect signal.
-- Load [Mocking And Test Doubles](references/mocking-and-test-doubles/overview.md) when a mock, fake, stub, emulator, or real dependency decision could change what risk is preserved.
-- Load [Test Feedback Loops](references/test-feedback-loops/overview.md) when choosing local, PR CI, nightly, release, canary, synthetic, or production-monitoring placement.
-- Load specialized references only when the fault mechanism calls for them: property-based testing for broad deterministic input spaces, fuzzing for parsers/untrusted input, mutation testing for weak assertions, performance testing for latency/saturation, resilience testing for dependency failure, security testing for abuse or tenant/auth risk, static analysis for code/config-shape defects, and regression selection when the full suite is too slow.
-
-For commands and repo signals in a topic, load the sibling `tools.md` after the matching `overview.md` shows that topic is relevant. State which reference files informed the chosen strategy.
-
-## Command Selection
-
-Use `scan` when the user asks what to test next, where coverage would matter, how to prioritize testing work, or which tests would reduce user, production, support, or team risk.
-
-Use `test` when the user asks to add a test, improve a specific test, cover a bug, or validate a change with a meaningful automated test.
-
-Use `workload` when the user asks for a realistic user-session workload, scenario generator, traffic model, load/performance scenario, browser journey mix, synthetic user flow, or varied workload that still preserves a stable task goal.
-
-If the user asks to `generate` a workload, treat existing workloads as evidence and reusable infrastructure, not as the deliverable. A generated workload must add at least one new failure surface, adversarial class, oracle/invariant, state model, dependency fault, user/session path, or coverage dimension. A wrapper, runner, seed sweep, parameter expansion, or documentation-only change around an existing workload is not a generated workload unless the user explicitly asked for a runner or the wrapper adds a new oracle or adversarial model.
-
-Use `review` when the user asks whether a test is worth keeping, asks for test review, or after `$wio test` writes or changes a test.
-
-Use `doctor` when the user asks to audit tests, review suite quality, find flaky or low-value tests, inspect CI test health, or explain why a test suite is slow, noisy, or low-signal.
-
-If the user explicitly names a WIO command, follow that mode. If the command is omitted, infer the mode from the request. If no command or target is provided, show the command table and ask what they want to do. If multiple modes apply, start with `scan` before `test` or `workload`, and use `doctor` only for existing suite health.
-
-## Shared Rules
-
-- Protect meaningful behavior, not coverage numbers.
-- Ask what could go wrong before asking what already broke; use that answer to choose tests while the design is still cheap to change.
-- Establish product, user, production, support, debugging, review, or release risk before recommending or writing tests.
-- Prefer targets where bugs usually occur: boundaries, permissions, state transitions, persistence, external dependencies, concurrency/time, validation/parsing, migrations, configuration, caching, retries/idempotency, UI workflow joins, and recent churn.
-- A test is valuable only if it would catch a meaningful regression, save developer time, improve release confidence, or expose a real operational/customer failure mode.
-- Before keeping a test or workload, name at least one plausible bug it would catch and the assertion or invariant that would fail.
-- Prefer assertions and invariants that encode the mental model of the behavior, including valid cases, invalid cases, and boundary transitions between them.
-- Prefer repo-native frameworks, helpers, fixtures, commands, and naming.
-- Choose the narrowest test level that preserves the real failure mechanism.
-- Read code and tests before choosing strategy; load targeted references after candidate failure modes are known.
-- State evidence inspected, commands run, commands not run, and residual risk.
-- Mark low-value tests `REDO` or `REMOVE`, not `KEEP`.
-
-## Gotchas
-
-- Do not write or keep tests just to increase coverage. Covered code with weak assertions is false confidence.
-- Do not mock away the boundary, state, permission, timing, data, or dependency behavior that creates the real risk.
-- Do not accept broad snapshots unless the reviewed snapshot is the protected contract and the update path is disciplined.
-- Do not use a full-suite command when a smaller command validates the changed behavior with the same signal.
-- Do not weaken assertions to fix flakes. First look for nondeterminism, shared state, timing, retries, order dependence, or external services.
-- Do not treat green CI as proof the test is valuable. The question is whether the test would fail for the meaningful regression.
-- Do not accept tests or workloads that only prove completion, truthiness, object existence, status 200, broad snapshot equality, or mock call counts unless that weak signal is explicitly the protected contract.
-- Do not present a thin wrapper around an existing workload as `$wio workload generate`. If the change only reruns, parameterizes, documents, or sweeps an existing workload, call it a runner and explain the missing new failure surface.
-- Do not let subagents write tests or make the final value decision; the main agent owns edits and the final `KEEP`, `REDO`, or `REMOVE`.
-
-## Available Scripts
-
-- `scripts/test-review-reminder.py`: hook helper that reminds the active agent to validate and apply `$wio review` after test files change.
-- `scripts/check-wio-report.py`: optional checker for saved markdown reports. Use `python3 scripts/check-wio-report.py review report.md` when a WIO output is written to a file and you need a quick structure check.
-
-## Subagent Workflow
-
-When the host supports subagents or parallel agents and user/host policy permits them, use the WIO subagent specs from the official host locations to improve quality without duplicating guidance:
-
-- `wio-candidate-scout`: read-only discovery of high-value test candidates and real risk.
-- `wio-strategy-critic`: read-only challenge of the chosen test level, oracle, doubles, fixtures, and validation loop before implementation.
-- `wio-test-reviewer`: post-implementation review that returns `KEEP`, `REDO`, or `REMOVE`.
-
-Subagents must inspect targeted code and tests before loading targeted WIO references. They return findings to the main agent; they do not write reports or copy reference content. Claude plugin subagents live in `plugins/wio/agents/`; Claude project subagents can live in `.claude/agents/`; Codex custom agents live in `.codex/agents/`. Installing WIO with `skills add` does not create those runtime files.
-
-For `$wio test`, use this sequence:
-
-1. Inspect the repo and target code: public behavior, changed paths, existing tests, fixtures, commands, dependencies, state, side effects, and boundaries.
-2. Discover valuable candidates from behavior, risk, bug-prone areas, existing coverage gaps, and code evidence. Use `wio-candidate-scout` if available.
-3. Load the references that match the selected candidate's failure mechanism, then pick the strategy: test level, oracle, fixture/data setup, doubles, adversarial edge coverage, and validation command.
-4. Use `wio-strategy-critic` to challenge the proposed strategy before editing when available.
-5. Write one focused test in the main agent, using repo-native patterns.
-6. Validate with the smallest relevant command.
-7. Review the written test. Use `wio-test-reviewer` if available.
-8. Keep the test only if review returns `KEEP`; otherwise revise (`REDO`) or remove (`REMOVE`).
-
-If subagents are unavailable, perform the same stages in the main agent and explicitly label the review stage.
-
-## scan
-
-Find the best parts to test next, the right strategy for each, and the ROI of testing them. This mode is read-only: inspect the repo and existing tests before loading strategy references; do not edit files.
-
-**Start with code evidence:** inspect product surfaces, target implementation, existing tests, fixtures, and commands. Then use [Behavior To Test Map](references/behavior-to-test-map/overview.md) to organize candidates, [Risk-Based Testing](references/risk-based-testing/overview.md) for ranking tradeoffs, and [Test Level Selection](references/test-level-selection/overview.md) only after candidates exist.
-
-**Workflow:**
-
-1. Establish product/customer context from repo evidence.
-2. Inventory existing test frameworks, commands, fixtures, CI, and test layers.
-3. Inspect target implementation and nearby tests before choosing a strategy.
-4. Map high-value behavior before low-level helpers.
-5. Identify bug-prone areas in the scope.
-6. Load the references that match each candidate's failure mechanism, then choose the narrowest strategy that preserves the real user or production risk.
-7. Rank candidates by impact, likelihood, confidence gap, and cost.
-
-**Output template:**
-
-```markdown
-## Scope And Evidence
-[target, files/commands inspected, tests/CI found]
-
-## Ranked Candidates
-1. [behavior] - impact: [why it matters], risk: [fault mechanism], references: [files used], strategy: [level/tool], cost: [small/medium/large]
-
-## Best Next Test
-[first investment and why it beats the alternatives]
-
-## Avoid
-[coverage-padding or low-signal tests to skip]
-
-## Open Questions
-[only questions that would materially change the ranking]
+```python
+# promises.py, in the list PROMISES; holds: "per call", "always" or "at end"
+dict(id="P-AMT-1", holds="per call", surface="external", source="docs", cite="docs/api.md",
+     says="An amount of zero or less is refused.", quote="400 unless amount is above zero"),
 ```
 
-## test
+Not in your docs? `source="assumed"`, and `rests_on="why"` in place of `quote` and `cite`. Aim for 5 to 20, each with any number of checks. A small rule is no promise of its own: name it in the `details` of a bigger one.
 
-Write tests only when they protect meaningful behavior. A useful test reduces future user errors, production incidents, support work, debugging time, review time, or release risk. Do not jump straight to implementation or strategy selection.
+**A flow:**
 
-**Start with code evidence:** inspect the target behavior, implementation, existing tests, fixtures, and commands. After selecting a candidate, load [Test Level Selection](references/test-level-selection/overview.md) before choosing the test layer and [Test Oracles And Assertions](references/test-oracles-and-assertions/overview.md) before writing assertions. Add data, doubles, feedback, or specialized references when those decisions affect signal.
-
-**Workflow:**
-
-1. Inspect code, public behavior, existing tests, fixtures, CI, and test commands in the target scope.
-2. Discover the highest-value candidate in scope from product risk, bug-prone areas, code shape, existing coverage gaps, and user/developer impact.
-3. Load the right strategy references for that candidate's failure mechanism.
-4. Pick the strategy from code evidence plus references: test level, oracle, data/fixture setup, doubles, specialized approach, and feedback loop.
-5. State the protected behavior, plausible regression it catches, assertion or invariant that would fail, why it matters, references used, and validation command before editing.
-6. Write one focused test using repo-native style and existing helpers.
-7. Validate with the smallest relevant command. If it is unsafe or unclear, state that instead of guessing.
-8. Review the test for value, signal, maintainability, and developer flow impact.
-9. Apply the value gate before finalizing: `KEEP`, `REDO`, or `REMOVE`.
-
-**Output template:**
-
-```markdown
-## Candidate
-[behavior/failure mode chosen and why it beat alternatives]
-
-## Strategy
-[test level, oracle, data/fixtures, doubles, feedback loop, references used, and why this preserves the real risk]
-
-## Changes
-[files changed and concise implementation summary]
-
-## Validation
-[command run and result, or why it was not run]
-
-## Review
-Verdict: KEEP | REDO | REMOVE
-Protected behavior: [...]
-Value: [...]
-Signal strengths: [...]
-False-confidence risks: [...]
-Falsification check: [plausible bug and assertion/invariant that would fail]
-
-## Remaining Risk
-[what this test does not cover]
+```python
+# flows/accounts.py, in class Accounts
+@flow
+def deposit(self, account: Account, amount: Amount) -> requests.Response:
+    """Put AMOUNT into ACCOUNT."""
+    return self.post("/deposit", json={"account": account, "amount": amount})
 ```
 
-## workload
+`client/client.py` takes the class in, or no run makes the call: `class Wallet(requests.Session, Accounts)`.
 
-Generate workloads that exercise meaningful user sessions, not one-off happy-path tests or wrappers around existing runners. A workload should cover important tasks a real user, API client, operator, or background process performs during a session, with adversarial but realistic misuse and controlled variance that changes data, ordering, scale, timing, or optional branches while preserving the same core task.
+**Inputs:**
 
-**Start with code evidence:** inspect the user/session entry points, implementation, existing tests, fixtures, commands, and workload/E2E tooling. Existing workloads should reveal gaps, not become the default implementation. After identifying the actor, goal, bug-prone interactions, and existing workload coverage, load [Workload Modeling](references/workload-modeling/overview.md) and [Test Oracles And Assertions](references/test-oracles-and-assertions/overview.md). Add performance, resilience, security, user-behavior, property-based, fuzzing, or data references only when the workload's risk depends on those dimensions.
+```python
+# domains.py
+Amount = Annotated[int, domain("amount", doc="cents", legal=[1, 50, 500], edges=[0])]
+Account = Annotated[str, domain("account", ref=accounts, take="key", invalid=["nobody"])]
 
-**Originality gate:** before editing, state what existing workloads already cover and what the new workload adds. The new workload must introduce at least one of: a new failure surface, adversarial class, oracle/invariant, state model, dependency fault, user/session path, data shape, timing/order dimension, or replay artifact. If the best next step is only a wrapper, runner, seed sweep, or parameter expansion, say that plainly and do not call it a generated workload unless the user asked for that.
-
-**Workflow:**
-
-1. Inspect user/session entry points, implementation, existing tests, fixtures, commands, and workload/E2E tooling.
-2. Inventory existing workloads and summarize their actor, failure surface, oracle/invariants, variance, and replay behavior.
-3. Identify the user/session goal and the bug-prone interactions the new workload should expose.
-4. State the coverage gap: what existing workloads miss and why that gap matters.
-5. Load the references that match the workload's failure mechanism.
-6. Choose workload type: browser journey, API scenario, CLI/session script, background-job flow, load profile, synthetic monitor, or property/stateful sequence.
-7. Define stable invariants and assertions for correctness, not only completion, and decide which checks run after every step, at terminal state, or eventually.
-8. Add adversarial classes deliberately: invalid transitions, duplicate/replayed actions, stale state, permission/tenant edges, malformed-but-valid data, boundary sizes, dependency faults, timing/order changes, partial failure or recovery, and explicit error-handling paths.
-9. Add controlled variance with seeds, parameter ranges, optional branches, data shape changes, and recorded replay details.
-10. Implement with repo-native libraries, fixtures, helpers, or workload tooling when useful, but do not reuse an existing workload unchanged as the generated workload.
-11. Validate with the smallest safe command and report seed, coverage of interactions, limits, and residual risk.
-
-**Output template:**
-
-```markdown
-## Workload
-Actor: [...]
-Goal: [...]
-Shape: [browser/API/CLI/job/load/synthetic/stateful]
-References used: [...]
-
-## Existing Coverage
-Existing workloads found: [...]
-What they cover: [...]
-Gap this workload fills: [...]
-Why this is not only a wrapper/runner/seed sweep: [...]
-
-## Coverage
-Interactions: [...]
-Bug-prone areas: [...]
-New failure surface/adversarial class/oracle: [...]
-Invariants/assertions: [...]
-
-## Adversarial Model
-Misuse paths: [...]
-Invalid transitions: [...]
-Boundary inputs: [...]
-Duplicate/replayed actions: [...]
-Permission/tenant edges: [...]
-Dependency/time/concurrency faults: [...]
-
-## Variance And Replay
-Seed: [...]
-Variable inputs/branches/timing/scale: [...]
-Replay command or notes: [...]
-
-## Implementation And Validation
-Tooling: [...]
-Files changed: [...]
-Command/result: [...]
-
-## Falsification Check
-Plausible bug caught: [...]
-Assertion/invariant that fails: [...]
-Manual mutation or fault tried, if any: [...]
-
-## Limits
-[environment, data, dependency, runtime, cleanup, or flake risk]
+# A withdrawal is drawn around the balance of an account: at it, below it, and above it.
+Balance = Annotated[int, domain("balance", ref=accounts, take="balance")]
+Gap = Annotated[int, domain("gap", doc="cents above the balance", legal=[-50, -1, 0], edges=[1, 50])]
+Withdrawal = Annotated[int, domain("withdrawal", of=[Balance, Gap], make=lambda balance, gap: balance + gap)]
 ```
 
-## review
+`edges` lie at and past a limit. `ref` takes an existing row: a flow or setup creates some. `make` builds a value from others, where the limit moves.
 
-Review a test as a quality gate, not as a rubber stamp. The test must justify its existence through customer value, production value, support/debugging value, review value, or release confidence.
+**A resource:**
 
-**Start with code evidence:** inspect the test diff and protected production behavior. Then load [Test Oracles And Assertions](references/test-oracles-and-assertions/overview.md). Add data, doubles, feedback-loop, or mutation references only when the test's value depends on those concerns.
-
-**Workflow:**
-
-1. Inspect the test diff and protected production behavior.
-2. Identify the behavior or failure mode the test claims to protect.
-3. Load the references needed to judge the test's strategy, oracle, setup, doubles, and feedback loop.
-4. Check whether that behavior matters to a user, operator, customer, API consumer, release, support/debugging loop, or developer workflow.
-5. Check whether the assertion would fail for the meaningful regression and identify a plausible bug that would make it fail.
-6. Check whether setup, fixtures, mocks, and data preserve the real failure mechanism.
-7. Check whether the validation command is the smallest useful loop and whether CI placement is appropriate.
-8. Return `KEEP`, `REDO`, or `REMOVE` with evidence.
-
-**Output template:**
-
-```markdown
-Verdict: KEEP | REDO | REMOVE
-
-Protected behavior:
-[what behavior or failure mode this test claims to protect]
-
-Value:
-[customer, operator, production, support, release, review, or developer-flow value]
-
-Signal strengths:
-[why it would fail for the meaningful regression]
-
-False-confidence risks:
-[weak assertions, unrealistic setup, over-mocking, snapshots, flake risk, wrong feedback loop]
-
-References used:
-[files that informed the decision]
-
-Falsification check:
-[plausible bug and assertion/invariant that would fail]
-
-Required action:
-[none for KEEP; exact redesign for REDO; removal reason for REMOVE]
+```python
+# resources/accounts.py
+@resource(entity="account", key="name")
+def accounts(wallet) -> list[dict]:
+    """Every account, with its balance."""
+    answer = wallet.get("/accounts")
+    answer.raise_for_status()
+    return answer.json()
 ```
 
-## doctor
+**A check:**
 
-Run a read-only test-suite health scan and report likely concerns with evidence. Do not edit, delete, rewrite, quarantine, or disable tests.
+```python
+# checks/accounts.py
+@check(promise="P-AMT-1")
+def zero_is_refused(deposit: Flow) -> None:
+    """A deposit of zero answers 400."""
+    skip_unless(deposit.inputs["amount"] <= 0 and deposit.status is not None, "above zero, or no answer")
+    expect(deposit.status == 400, f"answered {deposit.status}")
 
-**Start with:** [Test Suite Health Diagnostics](references/test-suite-health-diagnostics/overview.md). Add flake, feedback-loop, pyramid, mutation, data, doubles, or oracle references only after the suite evidence points there.
-
-**Workflow:**
-
-1. Identify repository root, language/framework stack, test runners, CI systems, naming conventions, and test layers.
-2. Inventory suite shape and test commands.
-3. Scan for weak assertions, excessive mocking, flaky timing, shared state, broad snapshots, slow tests, skipped/quarantined tests, and missing critical-risk coverage.
-4. Inspect CI and monitoring signals when available.
-5. Grade reliability, speed, signal, diagnostic value, maintainability, risk coverage, and monitoring.
-
-**Output template:**
-
-```markdown
-## Scope And Evidence
-[stack, frameworks, CI, test commands, files inspected, tests run/not run]
-
-## Overall
-Grade: [A-F or Low/Medium/High trust]
-Confidence: [low/medium/high with reason]
-
-## Top Concerns
-1. Severity: [P0-P3]
-   Concern: [...]
-   Evidence: [...]
-   Why it matters: [...]
-   Suggested action: [...]
-
-## Rubric
-Reliability: [...]
-Speed: [...]
-Signal: [...]
-Diagnostic value: [...]
-Maintainability: [...]
-Risk coverage: [...]
-Monitoring/CI fit: [...]
-
-## Quick Wins And Questions
-[small actions and only material follow-up questions]
+@check(promise="P-BAL-1")   # its row says: "No balance is below zero."
+def never_negative(accounts: Resource) -> None:
+    expect(all(a["balance"] >= 0 for a in accounts.now), f"{accounts.now}")
 ```
+
+A parameter's name picks a flow or a resource. `skip_unless` says why it judges nothing. A call has `inputs`, `status` (`None` without an answer), `answer` (what the flow returned) and `faults`.
+
+**A check that compares with the rows from before** must know that no other call changed them meanwhile:
+
+```python
+# checks/accounts.py
+def _alone(call: Flow, history: History) -> bool:
+    """No other call ran since the read before CALL, so `before` is what CALL met."""
+    others = [c for c in history if c.n != call.n and (c.t1 is None or c.t1 > call.before_began)]
+    sending = [s for s in history.sending if s["n"] != call.n]
+    return not (others or sending or call.together)
+
+@check(promise="P-WD-1")
+def overdraw_answers_409(withdraw: Flow, accounts: Resource, history: History) -> None:
+    """A withdrawal of more than the account holds answers 409."""
+    held = {a["name"]: a["balance"] for a in accounts.before}.get(withdraw.inputs["account"])
+    amount = withdraw.inputs["amount"]
+    skip_unless(withdraw.status is not None and held is not None, "no answer, or no such account")
+    skip_unless(amount > held, "the balance covers it")
+    skip_unless(_alone(withdraw, history), "another call beside it")
+    expect(withdraw.status == 409, f"asked for {amount}, held {held}, answered {withdraw.status}")
+```
+
+`history: History` holds every call so far. A helper's name begins with `_`. With `at="end"` a check judges once, when a path is over and the product is quiet again: `answered_moves_are_kept` in the folder sums up all moves there.
+
+**A fault:**
+
+```python
+# faults/__init__.py
+process_killed = fault("process_killed")
+```
+
+**A setup** hands over what the others take by name:
+
+```python
+# setups/wallet.py
+def back(handles, name, part):
+    """What to ask after a fault: it is over only when `is_up` answers True."""
+    return handles["wallet"].is_up
+
+@setup(fault_targets={"process_killed": ["api"]}, fault_wait=back)
+def wallet():
+    yield {"wallet": Wallet("http://10.77.0.2:8080")}
+```
+
+Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
+
+**A model with a fault needs a check with `at="end"`.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check that takes no flow. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
+
+**How your product is built and started** stands in two files. The first says what to build:
+
+```toml
+# .workers/build.toml
+[source.wallet]
+repo = "github.com/workersio/skills"
+build = "docker build -t wallet examples/wallet/app && keep-image api wallet"
+images = ["api"]
+packages = ["requests==2.34.2", "certifi==2026.11.20", "charset-normalizer==3.5.3", "idna==3.22", "urllib3==2.8.1"]
+
+[setup.wallet]
+needs = ["wallet"]
+```
+
+The build runs on a machine of Workers, in the root of `repo`, at the branch that the run names. `repo` is yours. A private one needs `private = true`, and is the repository that your project is connected to. `keep-image NAME TAG` hands an image over; on your own machine that command isn't there, so try only the `docker build`. `packages` are what your client imports, with all that those need, each as a wheel for any system or for Alpine Linux.
+
+The second says what starts, before the setup, and what a run may break. It kills `api`, and starts it again:
+
+```toml
+# .workers/services.toml
+schema = 1
+memory_mib = 1024
+python_path = ["py"]
+
+[[file]]
+from = "wallet/py"
+to = "py"
+
+[disks]
+data = 256
+
+[[container]]
+name = "api"
+image = "build:wallet/api"
+network = "bridge"
+args = ["/usr/local/bin/python3", "-u", "/wallet.py"]
+disk = { "/data" = "data" }
+ready = ["/usr/local/bin/python3", "-c", "import urllib.request as u; u.urlopen('http://10.77.0.2:8080/accounts')"]
+
+[part.api]
+address = "10.77.0.2"
+ports = [8080]
+
+[[fault]]
+kind = "process_killed"
+part = "api"
+```
+
+Four names must each stay the same wherever they stand:
+- the setup, `wallet`: the function and `[setup.wallet]`
+- the source, `wallet`: in `needs`, `build:wallet/api` and `wallet/py`
+- the image, `api`: in `images`, `keep-image` and `build:wallet/api`
+- the container, `api`: also the part, and the target in `fault_targets`
+
+`wio lint` doesn't read these two files. All fields: [Build and services](https://workers.io/docs/sdk/build-and-services). The page doesn't open for you? Search https://workers.io/docs/llms-full.txt for `services.toml`.
+
+**The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `.workers/`, and `pyproject.toml`, with the dependency `workersio`. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
+
+**See every check fail** before you trust it. `wio.judge(never_negative, {"accounts": [{"balance": -5}]})` must answer "failed". For a call, make one up: `{"deposit": SimpleNamespace(inputs={"amount": 0}, status=200)}`. "not applied" means that it skipped. Then put the bug into your product, on a branch of its own, and see the check fail in a run.
+
+## 3. Start a run and read it
+
+**1. Lint:** `wio lint`, in the folder, before every run.
+Good: `Clean`, and the counts grew by what you added.
+
+**2. Start:** `wio run start wallet --branch main --limit 15m`
+`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, committed or not. Does Workers keep your model in a model repository? Then how your product is built (`build.toml` and its scripts, in `.workers`) comes from that repository's main branch.
+Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit, the start of your product does.
+
+**3. Follow:** `wio run log RUN --follow`
+Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
+
+**4. The outcome:** `wio run view RUN`
+
+| It says | It means |
+|---|---|
+| `passed` | No check failed on these paths, in this setup, with these faults, in this time. No more than that. |
+| `failed` | At least one check was false on at least one path. |
+| `error` | It did not start, or it broke off: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend the build, and start again. A fault on our side? Start again. The same once more: look at the names in `build.toml`. |
+| `Not judged` | These checks had no case, or could not know. That is not a pass. |
+
+`Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`.
+
+Which model did it use? `wio run model RUN` lists its files, and `wio run model RUN promises.py` prints one. A run from a model folder has none there, so commit the folder before each run.
+
+**5. Why was a check not judged?** `wio run log RUN --all-branches --steps --kind note | grep overdraw_answers_409 | sed 's/.*decided: //' | sort | uniq -c`
+Good: each reason with its count, such as `5431 no call of withdraw`. A failed check has some too. If it never judged: more time, or better inputs. `accounts was not read` means that the product didn't answer. Right after a kill that is normal, as long as a check with `at="end"` judges later.
+
+**6. The failures:** `wio run failures RUN`
+
+```
+FAILURE CAN PLAY STEP BRANCH STEPS ISSUE CHECK                          WHAT IT SAID
+F1      yes        17 #17      419 -     accounts:never_negative        balances below zero: [{'name': 'alice', 'balance': -1}]
+F2      yes        17 #17      537 -     accounts:overdraw_answers_409  asked for 1, held 0, answered 200
+F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused, but money moved
+```
+
+F1 and F2 broke at the same step: one cause, two checks. One check can also fill several lines, for alice and for bob: compare the calls.
+
+**7. What led to one:** `wio replay show RUN F3`
+It plays nothing. It prints the calls, answers and faults before the failure. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. Then compare a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
+
+**8. Play it again,** once the run is over: `wio replay RUN F2`
+
+| Answer | Exit code | It means |
+|---|---:|---|
+| `The check failed in 3 of 3 plays on …` | 3 | It comes back. One play that fails the same check in the same way is enough. |
+| `The check did not fail in 3 plays on …` | 0 | It did not show again on this build. |
+| `Could not be played …` | 4 | You know nothing new. The next line says why. |
+
+Could not be played, or refused? A repository that was connected only lately may not be ready for it yet. Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
+
+**9. Who is wrong?** A mistake in the model comes back in every replay too. Read each call and answer, and ask in this order:
+1. The setup: did each part start, and stay up?
+2. A stand-in for another service: does the real one answer like this?
+3. The check: did it know enough? Did another call run beside this one?
+4. The promise: do your docs say it? If it is `assumed`, decide first whether you promise it.
+5. The product, if a real user can meet it, however rarely. It is no bug if your own rules forbid the input, or if somebody you trust would have to do wrong.
+
+Let somebody who did not find it answer the same, from the run and not from your opinion.
+
+F2 is the product: Alice had 0, asked for 1, and got it. F3 is the check: a deposit ran beside the refused withdrawal and moved the money. It must skip such a call, as `_alone` does in part 2.
+
+**10. You mended the model? Start a new run.** A replay takes the model of the failed run, not your folder. Look for two things: the false alarm is gone, and a real failure still shows.
+
+**11. Look closer with a narrow run:**
+
+```
+wio run start wallet --branch main --limit 15m --resources accounts --faults process_killed
+```
+
+`--faults none` breaks nothing. `--option NAME=VALUE` changes one option of the setup. A wrong name starts no run, and the answer lists the right ones.
+
+## 4. File a bug and check a fix
+
+A failed check is not a bug yet. Steps 8 and 9 come first.
+
+**12. Is it known?** `wio issue list --status all`
+There are 50 on a page; `--page 2` shows the next. Compare what happens, not the titles. One cause is one issue, also when several checks failed; a new cause on an old check is a new one. The same cause? Add this run to that issue, and stop here:
+
+```
+wio issue link BUG-14 --run RUN --path 17 --check accounts:overdraw_answers_409
+```
+
+`--path` is the branch of the run that failed.
+
+**13. Write the title:** what goes wrong, and when, in a user's words.
+Good: "A withdrawal larger than the balance is paid out". Not good: "overdraw_answers_409 fails".
+
+**14. Write the text,** in a file `bug.md`:
+
+```
+**What we did**, on commit COMMIT, setup `wallet`, no fault:
+1. Opened the account alice. It holds 0.
+2. Withdrew 1 from alice.
+
+**What came back:** 200, and the balance is -1.
+
+**What should have come:** 409, and the balance stays 0.
+The docs say: "409 when the balance is too low" (P-WD-1).
+
+**How often:** 3 of 3 plays. See it: `wio replay RUN F2`
+```
+
+`COMMIT` stands in `wio run view RUN`, in the line `Commit:`. If the failure could not be played, write "3 of 3 runs of this script" as the last line, and add the script. Six steps at most, and no call that the failure doesn't need.
+
+**15. Choose how bad it is.** First, what does the user lose?
+
+| Level | What is lost |
+|---|---|
+| `critical` | Data is lost, wrong, or shown to somebody who may not see it. Or much money is gone for good. |
+| `high` | Some money is gone for good, or out of reach. Or the service is down, or refuses its users. |
+| `medium` | A small loss, or it is slow. |
+| `low` | Nothing: it only looks wrong, or annoys. |
+
+Then go one level down if the loss heals by itself or on a retry, and one more if only a forced kill brings it. The example is `critical`: the stored balance is wrong, and a plain call does it.
+
+**16. File it:**
+
+```
+wio issue create "A withdrawal larger than the balance is paid out" --severity critical \
+  --file bug.md --run RUN --path 17 --check accounts:overdraw_answers_409
+```
+
+Good: it prints the key. The same command sent again files nothing more.
+
+**17. Play it on the fix:** `wio replay RUN F2 --branch fix/overdraw`
+Good: `The check did not fail in 3 plays on …`. That is a first sign, not a proof. `Could not be played` tells nothing about the fix.
+
+**18. Look around the fix:** `wio run start wallet --branch fix/overdraw --limit 15m`
+Good: in `wio run view RUN`, your check did not fail and does not stand under `Not judged`. Then try the neighbours, because a fix is often made for the example in the text: one more than the balance, exactly the balance, two withdrawals at once.
+
+**19. Close it:** `wio issue close BUG-14 --fixed FULL_COMMIT_HASH`
+One pass never means fixed: it takes several tries, on a version not older than the one that failed, and the case in other words. Do this in a clone that holds the commit. It opens again when you link a failure of a later run of your default branch. By hand: `wio issue reopen BUG-14`.
+Was it no bug? Mend the check first, then `wio issue close BUG-14 --reason notABug --note "The check missed a deposit beside it."` The other reasons are `wontFix` and `duplicate`.
+
+## Rules
+
+1. Write each thing once. The setup decides what is on.
+2. One check judges one promise, and never takes the right answer from the one it judges. It skips what it can't know.
+3. Choose inputs by kind, at and around each limit, never for one known bug.
+4. Read every failure, not only the first, and look at the answers. If every call was refused, the checks behind them prove nothing.
+5. A fault counts only where the log shows it, and only if something was judged after it. After a narrow run, say what was off, and start a wide one too.
+6. No two runs are equal, each draws anew. Compare several of one setup, by steps and not by minutes.
+7. Write what was seen, not a guessed cause. Claim no more than the run or the script shows, and quote the promise.
+8. Never play it against a live service, and put no password or key into the text.
+9. Don't rewrite an issue that somebody works on. Link the new run instead.
