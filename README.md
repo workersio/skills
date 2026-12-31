@@ -41,8 +41,18 @@ npm install -g @workersio/cli
 wio login
 ```
 
-A model also needs Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and our Python library, which the model's
-`pyproject.toml` names. `wio lint` installs it from there.
+A model also needs Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and our Python library. On PyPI it is called
+`workersio`, and in Python `wio`. The model's `pyproject.toml` names it, and `wio lint` installs it from there.
+
+## See a small model
+
+[examples/wallet](examples/wallet) is the example of build-a-model, as files:
+
+```sh
+git clone https://github.com/workersio/skills
+cd skills/examples/wallet
+wio lint
+```
 
 ## Change them
 

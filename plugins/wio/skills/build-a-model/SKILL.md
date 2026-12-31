@@ -5,7 +5,7 @@ description: Load before you write or change a model of a product, in the folder
 
 # How to build a model
 
-A model is a folder of Python that says what your product promises. A run starts the product, makes calls, breaks things, and checks the promises. Example: a wallet.
+A model is a folder of Python that says what your product promises. A run starts the product, makes calls, breaks things, and checks the promises. Example: a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet).
 
 **You have a model already?** Start with its `README.md`.
 
@@ -92,7 +92,7 @@ Handing over `wallet` switches on `accounts`, which takes it. Your containers st
 
 ## The folder
 
-`promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml`, `.workers/`, and `pyproject.toml`, naming the library. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
+`promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml`, `.workers/`, and `pyproject.toml`, with the dependency `workersio`. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
 
 `wio lint` must say "Clean" before every run. Only a run shows which checks were never judged.
 
