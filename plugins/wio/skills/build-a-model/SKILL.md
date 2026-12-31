@@ -19,7 +19,7 @@ dict(id="P-AMT-1", holds="per call", surface="external", source="docs", cite="do
      says="An amount of zero or less is refused.", quote="400 unless amount is above zero"),
 ```
 
-Not in your docs? `source="assumed"`, and `rests_on="why"` for `quote` and `cite`. More than 20? Add `heading="Every amount is right"` to each: 5 to 20 guarantees in your users' words.
+Not in your docs? `source="assumed"`, and `rests_on="why"` for `quote` and `cite`. Aim for 5 to 20, in your users' words, each with any number of checks. A small rule is no promise of its own: name it in the `details` of a bigger one.
 
 **2. A flow** is one thing users do. It judges nothing.
 
