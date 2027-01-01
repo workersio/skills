@@ -72,7 +72,7 @@ Gap = Annotated[int, domain("gap", doc="cents above the balance", legal=[-50, -1
 Withdrawal = Annotated[int, domain("withdrawal", of=[Balance, Gap], make=lambda balance, gap: balance + gap)]
 ```
 
-`edges` holds the first and the last value that your product accepts, `invalid` what it always refuses. `ref` takes an existing row: an action or setup creates some. A `range` of more than 64 numbers? A run takes 32 of them, spread evenly: put each other one that matters into `edges`. A value that should differ from call to call, such as a free title: `legal=lambda rng: f"title-{rng.getrandbits(64):x}"`. A run draws at most 4,096 of them and can send one again, so a check has to allow for that. `make` builds a value from others, where the limit moves: there, `legal` holds values on both sides of it.
+`edges` holds the first and the last value that your product accepts, `invalid` what it always refuses. `ref` takes an existing row: an action or setup creates some. A `range` of more than 64 numbers? A run takes 32 of them, spread evenly: put any other number that matters into `edges`. A value that should differ from call to call, such as a free title: `legal=lambda rng: f"title-{rng.getrandbits(64):x}"`. A run draws at most 4,096 of them and can send one again, so a check has to allow for that. `make` builds a value from others, where the limit moves: there, `legal` holds values on both sides of it.
 
 **A resource:**
 
@@ -84,9 +84,14 @@ def accounts(wallet) -> list[dict]:
     answer = wallet.get("/accounts")
     answer.raise_for_status()
     return answer.json()
+
+@accounts.number("balance", unit="cents", bands=[0])
+def balance(account) -> int:
+    """What the account holds: the search goes toward new lows and highs, and toward 0."""
+    return account["balance"]
 ```
 
-An error raises here: an empty list would say that every account is gone. To read the database itself, and not through your product, search https://workers.io/docs/llms-full.txt for `read = "sql"`.
+A number, or a dimension for words (`@accounts.dimension("state", ["open", "closed"])`, a function that returns one of them), tells the search which states are new. Give each resource one: only then can a run be narrowed to it (step 11). An error raises here: an empty list would say that every account is gone. To read the database itself, and not through your product, search https://workers.io/docs/llms-full.txt for `read = "sql"`.
 
 **A check:**
 
