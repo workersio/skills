@@ -273,7 +273,7 @@ docker compose -p model-trial down -v
 
 All keys of the two files: search https://workers.io/docs/llms-full.txt for `# compose.yaml`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place, and still runs with them. To change it, write the two new files and take both old ones out.
 
-**The folder:** `promises.py`, `domains.py`, `actions/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (only its name, or name and version without a space: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `action` and `Action` from `wio`, your own as `from ..domains import Amount`.
+**The folder:** `promises.py`, `domains.py`, `actions/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. What nobody has decided yet stands in `questions.md`, with what the model assumes until then. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (only its name, or name and version without a space: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `action` and `Action` from `wio`, your own as `from ..domains import Amount`.
 
 **An older model** has `flows/`, `@flow`, `Flow` and `call.flow` for the same thing, and runs as before. Keep its word in what you add: a model that mixes the two is refused. To change it, name the library `workersio` in `pyproject.toml`, without a version (an older line begins with `wio @ git+`), and run `uv lock --upgrade-package workersio` in its folder. Then rename all of them at once, also in the imports, and `history.actions` to `history.events` and `call.action_span` to `call.event_span`.
 
@@ -297,8 +297,9 @@ Good: a line `Model:` with your folder, and the run's id.
 **3. Follow:** `wio run log RUN --follow`
 Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
 
-**4. The outcome:** `wio run view RUN`
-Read `Setup:` and each `Option:` first. A check can be right for one value of an option and wrong for another. An option without a line wasn't given at the start: `setups/` has its default, or `compose.yaml` sets it. The lines `Issue:` are the titles of linked issues: judge first (step 9), then read them.
+**4. The outcome:** `wio run view RUN | sed '/^Issue:/,$d'`
+This leaves out the titles of linked issues. Judge first (step 9), then read them: `wio run view RUN`.
+Read `Setup:` and each `Option:` first. A check can be right for one value of an option and wrong for another. An option without a line wasn't given at the start: `setups/` has its default, or `compose.yaml` sets it.
 
 | It says | It means |
 |---|---|
@@ -327,13 +328,14 @@ F4      yes       317 #354   359            3 -     accounts:refused_moves_nothi
 F1 and F2 broke at the same step: one cause, two checks. The other way round, two lines of one check in almost the same words, as F1 and F3, can have two causes: read the calls of both. `MET` counts the steps in which the search met it. `PLAYED AGAIN` counts the run's own replays: no new failures.
 
 **7. What led to one:** `wio replay show RUN F4`
-It plays nothing. It prints the path on which the search found the failure: calls, answers and faults. For a line that you don't understand, search https://workers.io/docs/llms-full.txt for `Words in the log`. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. The value that came of it, and what a resource read, can't be looked up after the run. Read the check's line. Let `expect` say both sides, as in part 2: a new run then shows them.
-An answer of 500? Read what the product logged then: `wio run log RUN --branch 354 --path --source api`.
+It prints the path on which the search found the failure: calls, answers and faults. A call can be stopped halfway: `goes on from where it was stopped` stands further below, and its answer after that. For a line that you don't understand, search https://workers.io/docs/llms-full.txt for `Words in the log`. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. The value that came of it, and what a resource read, can't be looked up after the run. Read the check's line. Let `expect` say both sides, as in part 2: a new run then shows them.
+Always read what the product logged between the last good answer and the first wrong one, also when each answer was 200: `wio run log RUN --branch 354 --path --source api`.
+What did a fault do? Its line says only its kind and its target. For `disk_damaged`, `how` in `faults.yaml` says more. A fault that the model makes itself: its function in `setups/` says what it does (`fire_fault`). Some models also log it, such as under `--source fault`.
 The check's line says only what the check knows. Find its words in the model: "no answer in 5 s" can be what a resource writes when its own time ran out, not what the product said. The cause can be another call for the same account, later than the one it names. So compare two more paths:
 - The shortest that fails the same way: `wio replay show` names it at its end, if it is another one. What it doesn't have isn't the cause.
 - One that went well from the same point. `wio run branches RUN | grep '#354 '` names the PARENT, #261; `grep '#261 '` finds #326, `ok`: `wio run log RUN --branch 326 --path`.
 
-Two calls side by side? A result doesn't name its call. With `wio run log RUN --branch 354 --json` it does: `call` in the result is the `seqNum` of the call's line in the same branch.
+Two calls side by side? A result doesn't name its call. With `wio run log RUN --branch 354 --json` it does: `call` in the result is the `seqNum` of the call's line in the same branch, or of the line where a stopped call goes on.
 To search in all calls: `wio run log RUN --all-branches --kind call --kind result > calls.txt`, with their answers. Let it end, which can take minutes: a file cut short looks whole.
 
 **8. Play it again,** once the run is over: `wio replay RUN F2`
@@ -348,12 +350,15 @@ It plays the shortest path that the run found. `wio run log REPLAY --path`, with
 Could not be played, or refused? Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
 
 **9. Who is wrong?** A mistake in the model comes back in every replay too. Read each call and answer, and ask in this order:
-1. The promise: do your docs say it, for this run's setup and options? A limit to a version, an engine or a mode can stand at the top of the page, far from the sentence that the check quotes. If it is `assumed`, decide first whether you promise it. Was the product built to do otherwise? Then its owner chooses: change the promise in the model, or change the product.
-2. Could a product without a bug have passed here? If not, it isn't the product: it's the promise, or 3 to 5.
-3. The setup: did each part start, and stay up?
-4. A stand-in for another service: does the real one answer like this?
-5. The check: did it know enough? Did another call run beside this one, or change the same account on purpose, under another input's name, such as the `to` of a transfer? And does that explain what it saw?
-6. The product, if a real user can meet it, however rarely. It is no bug if your own rules forbid the input, or if somebody you trust would have to do wrong.
+1. The input: can it come, however rarely? Not if a part before this one always stops it, or if somebody you trust would have to do wrong. Then it is no bug. But an input that a promise is about, such as a withdrawal that must be refused, counts as one that comes: go on with 2.
+2. The promise: do your docs say it, for this run's setup and options? A limit to a version, an engine or a mode can stand at the top of the page, far from the sentence that the check quotes. If it is `assumed`, or `questions.md` still asks it, get the answer first. Was the product built to do otherwise? Then its owner chooses: change the promise in the model, or change the product.
+3. Could a product without a bug have passed here? If not, it isn't the product: it's the promise, or 4 to 6.
+4. The setup: did each part start, and stay up?
+5. A stand-in for another service: does the real one answer like this?
+6. The check: did it know enough? Did another call run beside this one, or change the same account on purpose, under another input's name, such as the `to` of a transfer? And does that explain what it saw?
+7. Else it is the product.
+
+Something is lost? Look whether it ever reached the part that the check blames. If an earlier part of your product lost it, that is the bug, and the check needs a mend.
 
 The check is right, but a number in its line is wrong? Mend the line, and take into the issue only numbers that the calls show.
 
