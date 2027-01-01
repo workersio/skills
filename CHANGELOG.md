@@ -2,6 +2,12 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.3.5
+
+- One model for the whole company, in the repository that most setups test. A second one is only for a fundamentally
+  different product.
+- How a run takes a branch of each other repository, with an example.
+
 ## 1.3.4
 
 - To find out who is wrong, ask first whether the promise holds for the run's setup and options, and only then whether a

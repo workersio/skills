@@ -27,6 +27,8 @@ A model is a folder of Python that says what your product promises and how that 
 
 You have a model already? Start with its `README.md`. `wio guide`, in the folder, makes the pages that show this model, in its folder `guide/`.
 
+**One model for your whole company,** in the repository that most of your setups test. Your other repositories stand in its `compose.yaml`, each under the `build` of its service. Make a second model only for a fundamentally different product: one that shares no service and no promise with the first.
+
 **A promise,** in the words of your docs:
 
 ```python
@@ -280,7 +282,7 @@ All keys of the two files: search https://workers.io/docs/llms-full.txt for `# c
 Good: `Clean`, and the counts grew by what you added.
 
 **2. Start:** `wio run start wallet --branch main --limit 15m`
-`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to the one that is your project's own, and if none is, to the first in the file. `--ref NAME=BRANCH` names another's, by its name in small letters, else the branch in `compose.yaml` counts. Does Workers keep your model in a model repository? What you change in your folder counts without a merge there, also how your product is built.
+`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to your project's own, or if that isn't in the file, to the first. The others keep their branch from `compose.yaml`, or get another with `--ref`, once for each: `wio run start wallet --branch main --ref ledger=fix/rounding --ref mailer=release-2`. The name is the repository's, in small letters, with `-` for each dot. Does Workers keep your model in a model repository? What you change in your folder counts without a merge there, also how your product is built.
 Good: a line `Model:` with your folder, and the run's id.
 
 **3. Follow:** `wio run log RUN --follow`
