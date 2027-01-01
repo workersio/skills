@@ -7,7 +7,7 @@ description: Load before you write or change a Workers model of a product (the f
 
 A model is a folder of Python that says what your product promises and how that is tested, never which bugs it has. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet). The run in parts 3 and 4 is of a wallet with a bug, which that one doesn't have.
 
-`RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Type the commands in a clone of your product's repository, or add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`. Everything here needs `wio` 0.28.11 or newer: see `wio --version`.
+`RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Type the commands in a clone of your product's repository, or add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`. Everything here needs `wio` 0.28.13 or newer: see `wio --version`.
 
 ## 1. The words
 
@@ -72,7 +72,7 @@ Gap = Annotated[int, domain("gap", doc="cents above the balance", legal=[-50, -1
 Withdrawal = Annotated[int, domain("withdrawal", of=[Balance, Gap], make=lambda balance, gap: balance + gap)]
 ```
 
-`edges` holds the first and the last value that your product accepts, `invalid` what it always refuses. `ref` takes an existing row: an action or setup creates some. A value that may not repeat, such as a free title: `legal=lambda rng: f"title-{rng.getrandbits(64):x}"`, because a run makes thousands of calls. `make` builds a value from others, where the limit moves: there, `legal` holds values on both sides of it.
+`edges` holds the first and the last value that your product accepts, `invalid` what it always refuses. `ref` takes an existing row: an action or setup creates some. A `range` of more than 64 numbers? A run takes 32 of them, spread evenly: put each other one that matters into `edges`. A value that should differ from call to call, such as a free title: `legal=lambda rng: f"title-{rng.getrandbits(64):x}"`. A run draws at most 4,096 of them and can send one again, so a check has to allow for that. `make` builds a value from others, where the limit moves: there, `legal` holds values on both sides of it.
 
 **A resource:**
 
@@ -200,12 +200,12 @@ Good: `Clean`, and at the end a line with what starts. What stands between them 
 
 What `wio lint` can't see:
 
-1. **`build`** of your own service names your repository: `context: https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. A path such as `.` builds what lies in the model folder, and no commit. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and your project has to be allowed to read it. Refused? Ask us to add it. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Then no service needs a `build`.
+1. **`build`** of your own service names your repository: `context: https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. A path such as `.` builds what lies in the model folder, and no commit. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and has to be connected to Workers. Refused? The reason says what to do. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Then no service needs a `build`.
 2. **A mount of your source,** such as `.:/app`: take it out. In a run `.` is the model folder, and it would replace your app. The image has to hold the code. Your repository has no `Dockerfile` for that, or you can't change it? Put one into a folder of the model: search https://workers.io/docs/llms-full.txt for `additional_contexts`.
 3. **`healthcheck`,** for the app, each database, and a cache that a fault kills. Without one, a container counts as ready when it starts. Then the app can start before its database answers, and after a kill a check can read too early and isn't judged.
 4. **A new volume isn't empty in a run:** it holds `lost+found` and a small file of ours, and none of the files that the image has there. A database that wants an empty folder gets one inside the volume, as `PGDATA` for PostgreSQL 17 below. Your app needs the files of the image there, as in `/app/node_modules`? Take the volume out. Without `read_only`, the app can write there too.
 5. **After a kill,** the files in a volume are still there, and so are those that the container wrote outside of it. `tmpfs` is empty.
-6. **`read_only: true`** is yours to choose. With it, each `VOLUME` of the image needs a place in `volumes` or `tmpfs`, with exactly the same path: `docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them.
+6. **`read_only: true`** is yours to choose. With it, each `VOLUME` of the image needs a place in `volumes` or `tmpfs`, with exactly the same path: `docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them. All files of the image belong to root then: a program under another user reads only those that everyone may read.
 7. **Whether 2048 MiB are enough** for all containers together. More: `x-workers: { memory_mib: 4096 }` at the end, up to 32768.
 
 **No real password, token or key goes into the model.** Make each one up for the tests. An address gets the name of the service, such as `db`: your machine reaches the internet, so with a real address the trial below writes to your real database. Every other setting keeps the value that you ship, else a run tests another product. Leave your `.env` closed: look in your code and in `.env.example`, and ask for a value that you don't find there.
@@ -266,7 +266,7 @@ Did an older commit start with the same model? Then compare the two commits. A n
 
 All keys of the two files: search https://workers.io/docs/llms-full.txt for `# compose.yaml`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place, and still runs with them. To change it, write the two new files and take both old ones out.
 
-**The folder:** `promises.py`, `domains.py`, `actions/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. What nobody has decided yet stands in `questions.md`, with what the model assumes until then. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (only its name, or name and version without a space: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `action` and `Action` from `wio`, your own as `from ..domains import Amount`.
+**The folder:** `promises.py`, `domains.py`, `actions/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. What nobody has decided yet stands in `questions.md`, with what the model assumes until then. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (its name, alone or with a version: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `action` and `Action` from `wio`, your own as `from ..domains import Amount`.
 
 **An older model** has `flows/`, `@flow`, `Flow` and `call.flow` for the same thing, and runs as before. Keep its word in what you add: a model that mixes the two is refused. To change it, name the library `workersio` in `pyproject.toml`, without a version (an older line begins with `wio @ git+`), and run `uv lock --upgrade-package workersio` in its folder. Then rename all of them at once, also in the imports, and `history.actions` to `history.events` and `call.action_span` to `call.event_span`.
 
@@ -298,9 +298,9 @@ Read `Setup:` and each `Option:` first. A check can be right for one value of an
 
 | It says | It means |
 |---|---|
-| `passed` | No check failed on these paths, in this setup, with these faults, in this time. |
+| `passed` | At least one check passed and none failed, on these paths, in this setup, with these faults, in this time. |
 | `failed` | At least one check was false on at least one path. |
-| `error` | It did not start, or it broke off: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend the build, and start again. A fault on our side? Start again. The same once more: see "The run doesn't start?" in part 2. |
+| `error` | It did not start, it broke off, or no check passed by its end: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend the build, and start again. A fault on our side? Start again. The same once more: see "The run doesn't start?" in part 2. |
 | `Not judged` | These checks had no case, or could not know. That is not a pass. |
 
 `Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`.
@@ -334,12 +334,12 @@ Two calls side by side? A result doesn't name its call. With `wio run log RUN --
 To search in all calls: `wio run log RUN --all-branches --kind call --kind result > calls.txt`, with their answers. Let it end, which can take minutes: a file cut short looks whole.
 
 **8. Play it again,** once the run is over: `wio replay RUN F2`
-It plays the shortest path that the run found. `wio run log REPLAY --path`, with the replay's id, prints its calls and answers.
+It plays the shortest path that the run found: once from the run's saved start, or up to 12 times from new ones. `wio run log REPLAY --path`, with the replay's id, prints its calls and answers.
 
 | Answer | Exit code | It means |
 |---|---:|---|
-| `The check failed in 3 of 3 plays on …` | 3 | It comes back. One play that fails the same check in the same way is enough. |
-| `The check did not fail in 3 plays on …` | 0 | It did not show again on this build. |
+| `The check failed in 1 of 1 play on …` | 3 | It comes back. One play that fails the same check in the same way is enough. |
+| `The check did not fail in 1 play on …` | 0 | It did not show again on this build. |
 | `Could not be played …` | 4 | You know nothing new. The next line says why. |
 
 Could not be played, or refused? Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
@@ -399,7 +399,7 @@ Good: "A withdrawal larger than the balance is paid out". Not good: "overdraw_an
 **What should have come:** 409, and the balance stays 0.
 The docs say: "409 when the balance is too low" (P-WD-1).
 
-**How often:** 3 of 3 plays. See it: `wio replay RUN F2`
+**How often:** 1 of 1 play. See it: `wio replay RUN F2`
 ```
 
 `COMMIT` stands in `wio run view RUN`, in the line `Commit:`. If the failure could not be played, write "3 of 3 runs of this script" as the last line, and add the script. Six steps at most, and no call that the failure doesn't need.
@@ -427,7 +427,7 @@ wio issue create "A withdrawal larger than the balance is paid out" --severity c
 Good: it prints the key. The same command sent again files nothing more.
 
 **17. Play it on the fix:** `wio replay RUN F2 --branch fix/overdraw`
-Good: `The check did not fail in 3 plays on …`. That is a first sign, not a proof. After a fix, a rare failure may need more plays before you trust that it is gone. On a branch, a replay always takes a new start, so a failure that depends on timing can stay away in some plays. `Could not be played` tells nothing about the fix.
+Good: `The check did not fail in 12 plays on …`. That is a first sign, not a proof. After a fix, a rare failure may need more plays before you trust that it is gone. On a branch, a replay always takes a new start, so a failure that depends on timing can stay away in some plays. `Could not be played` tells nothing about the fix.
 
 **18. Look around the fix:** `wio run start wallet --branch fix/overdraw --limit 15m`
 Good: in `wio run view RUN`, your check did not fail and does not stand under `Not judged`. Then try the neighbours, because a fix is often made for the example in the text: one more than the balance, exactly the balance, two withdrawals at once.
