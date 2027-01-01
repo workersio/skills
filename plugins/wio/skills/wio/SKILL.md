@@ -189,31 +189,34 @@ What a run may break stands in `faults.yaml`. It kills `api`, and starts it agai
 **Your product has a compose file already?** Start from [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop), a whole model, with PostgreSQL and Redis:
 
 ```bash
+npm install -g @workersio/cli@latest
 git clone --depth 1 https://github.com/workersio/skills
 cp -r skills/examples/shop shop-model
 cd shop-model
 wio lint
 ```
 
-Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? After `The Python files are clean`, the last line names the mistake. After `Clean`, look at two names: the file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Then run `wio lint`: most lines stay as they are. Of each other one it says what to write instead, with its line. A service gets a new name? Change it also in `depends_on`, in `healthcheck` and in the addresses under `environment`: 31 characters at most, 15 if a fault kills it.
+Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? After `The Python files are clean`, the last line names the mistake. After `Clean`, look at two names: the file must be named exactly `compose.yaml`, and the folder needs `setups/`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Only Docker Compose reads the `compose.override.yaml` beside it: put your service there in the place of `app`, or delete the file. Then run `wio lint`: most lines stay as they are. Of each other one it says what to write instead, with its line. Run it again after each change, until its last line is the one of what starts. A service gets a new name? Change it also in `depends_on`, in `healthcheck` and in the addresses under `environment`: 31 characters at most, 15 if a fault kills it.
 
 What `wio lint` can't see:
 
-1. **`build`** of your own service names your repository: `context: https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. A path such as `.` builds what lies in the model folder, and no commit. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and your project has to be allowed to read it. Refused? Ask us to add it. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Put a `Dockerfile` with the one line `FROM IMAGE` in your repository, because a run tests a commit.
-2. **`healthcheck`,** for the app and each database. Without one, a container counts as ready when it starts.
-3. **A new volume isn't empty in a run:** it holds `lost+found` and a small file of ours, and none of the files that the image has there. A database that wants an empty folder gets one inside the volume, as `PGDATA` for PostgreSQL 17 below. Your app needs the files of the image there, as in `/app/node_modules`? Take the volume out. It writes there too? Keep a second copy in another folder of the image, and copy from there in `command`, before the app starts.
-4. **After a kill,** the files in a volume are still there, and so are those that the container wrote outside of it. `tmpfs` is empty.
-5. **`read_only: true`** is yours to choose. With it, each `VOLUME` of the image needs a place in `volumes` or `tmpfs`, with exactly the same path: `docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them.
-6. **The memory** of the virtual machine, for all containers together, is 2048 MiB. More: `x-workers: { memory_mib: 4096 }` at the end, up to 32768.
+1. **`build`** of your own service names your repository: `context: https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. A path such as `.` builds what lies in the model folder, and no commit. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and your project has to be allowed to read it. Refused? Ask us to add it. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Then no service needs a `build`.
+2. **A mount of your source,** such as `.:/app`: take it out. In a run `.` is the model folder, and it would replace your app. The image has to hold the code. Your repository has no `Dockerfile` for that, or you can't change it? Put one into a folder of the model: search https://workers.io/docs/llms-full.txt for `additional_contexts`.
+3. **`healthcheck`,** for the app and each database. Without one, a container counts as ready when it starts.
+4. **A new volume isn't empty in a run:** it holds `lost+found` and a small file of ours, and none of the files that the image has there. A database that wants an empty folder gets one inside the volume, as `PGDATA` for PostgreSQL 17 below. Your app needs the files of the image there, as in `/app/node_modules`? Take the volume out. Without `read_only`, the app can write there too.
+5. **After a kill,** the files in a volume are still there, and so are those that the container wrote outside of it. `tmpfs` is empty.
+6. **`read_only: true`** is yours to choose. With it, each `VOLUME` of the image needs a place in `volumes` or `tmpfs`, with exactly the same path: `docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them.
+7. **Whether 2048 MiB are enough** for all containers together. More: `x-workers: { memory_mib: 4096 }` at the end, up to 32768.
 
 **No real password, token or key goes into the model.** Make each one up for the tests. An address gets the name of the service, such as `db`: your machine reaches the internet, so with a real address the trial below writes to your real database. Every other setting keeps the value that you ship, else a run tests another product. Leave your `.env` closed: look in your code and in `.env.example`, and ask for a value that you don't find there.
 
 | Also in your file | What to do |
 |---|---|
-| `env_file` | keep it, with a file in the model folder whose name doesn't begin with `.env`, such as `app.env`: a `.env` never leaves your machine |
+| `env_file` | keep it, with a new file in the model folder, such as `app.env`, and values as above. A file whose name begins with `.env` never leaves your machine |
 | `secrets`, `configs`, `${NAME}` | the value, as above, under `environment`. The app reads a file? Lay one beside `compose.yaml`, and mount it: `./app.toml:/etc/app.toml:ro` |
 | `profiles` | take the line out, or the whole service: in a model it names setups |
-| an `image` that is private, or from a registry that `wio lint` refuses | build it under `build`: from its repository, or from a `Dockerfile` with the one line `FROM IMAGE` in yours |
+| a private `image` | build it from its repository, under `build` |
+| a public `image` from a registry that `wio lint` refuses | a `Dockerfile` with the one line `FROM IMAGE` in your repository, and its folder under `build` |
 | `container_name` | take it out: in a run it replaces the name of the service |
 | a volume over 512 MiB | under `volumes`: `orders: { x-workers: { size_mib: 2048 } }` |
 | `restart`, on a service with `depends_on` | `on-failure:N`, or take it out. Its program waits for the other service by itself |
@@ -255,7 +258,7 @@ docker compose -p model-trial down -v
 | `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `healthcheck` never succeeded. Try it on your machine, and compare the names |
 | `compose.yaml: the image … of the service … keeps data in …, and the service has nothing there` | the service has `read_only: true`, and its image a `VOLUME` at that path: give it the place, or take `read_only` out |
 | `The image … was not found` | its name, its tag or its digest is wrong, or it is private: build a private one under `build` |
-| `The run could not be started because of a fault on our side. Nothing is wrong with your branch. …` | the base of an image can lead to this too. Take the Debian, Ubuntu or Alpine build of each public image, and build your own images on one of the three. Then start the run again. If it fails in the same way, write to us in Slack |
+| `The run could not be started because of a fault on our side …` | the base of an image can lead to this too. Take the Debian, Ubuntu or Alpine build of each public image, and build your own images on one of the three. Then start the run again. If it fails in the same way, write to us in Slack |
 
 Did an older commit start with the same model? Then compare the two commits. A new name, port, variable or service goes into the model. Anything else is a mistake in your product.
 
