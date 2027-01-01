@@ -2,6 +2,11 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.1.2
+
+- The list of official images says which ones started in a run, which ones were only tried with Docker, and which ones
+  don't start in a run yet. MySQL stood there as usable, and only `mysql:8.0-debian` can be.
+
 ## 1.1.1
 
 - `examples/shop`: its client sends JSON with the right header, and an answer that is no JSON doesn't stop it. Before, a

@@ -240,14 +240,23 @@ Four things are different from compose:
 
 **Your image has a `USER` line?** Then its program doesn't run as root, and rights don't help it. It can write to a `disk` and listen on ports from 1024. For a folder in `memory`, make the folder in your `Dockerfile` with `chmod 1777`.
 
-Official images, beside the blocks `db` and `cache` of the shop. Each was started, killed and started again with Docker on a machine of ours, with read-only files and only the rights named here. Only PostgreSQL 17 and Redis 7 also ran in runs:
+These official images started in our runs:
 
-- PostgreSQL 14 to 17: as `db`, with your digest, and your version in the path of `ready`. In an `-alpine` image the path is `/usr/local/bin/pg_isready`. No version in the compose file? `docker run --rm postgres --version` prints it.
-- PostgreSQL 18 and 19: the same, but with the `disk` at `/var/lib/postgresql`. `PGDATA` stays as it is.
-- Redis 7: as `cache`. With `/data` on a `disk` it needs the five rights of `db`. Redis 8: as `cache`, but without `capabilities`.
+- PostgreSQL 17: as `db` of the shop, with your digest.
+- PostgreSQL 18 and 19: as `db`, with your digest and your version in the path of `ready`, but with the `disk` at `/var/lib/postgresql`. `PGDATA` stays as it is. For 19, our runs also gave the right `CAP_KILL`.
+- Redis 7: as `cache` of the shop.
+
+In an `-alpine` image of PostgreSQL the path is `/usr/local/bin/pg_isready`. Of the `-alpine` images, only the one of PostgreSQL 18 started in our runs. No version in the compose file? `docker run --rm postgres --version` prints it.
+
+Not tried in a run yet. Each was started, killed and started again, but only with Docker on a machine of ours, with read-only files and only the rights named here:
+
+- PostgreSQL 14 to 16: as `db`, with your digest, and your version in the path of `ready`.
+- Redis 7 with `/data` on a `disk`: as `cache`, but with the five rights of `db`. Redis 8: as `cache`, but without `capabilities`.
 - MariaDB 11.8: a `disk` at `/var/lib/mysql`, `memory = { "/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mariadb-admin", "-h", "127.0.0.1", "ping"]`.
-- MySQL 8 and 9: a `disk` at `/var/lib/mysql`, `args = ["--datadir=/var/lib/mysql/data"]`, `memory = { "/var/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mysqladmin", "-h", "127.0.0.1", "ping"]`.
+- MySQL 8.0, only as `mysql:8.0-debian`: a `disk` at `/var/lib/mysql`, `args = ["--datadir=/var/lib/mysql/data"]`, `memory = { "/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mysqladmin", "-h", "127.0.0.1", "ping"]`.
 - nginx: `memory = { "/var/cache/nginx" = 64, "/run" = 1 }`, the three rights of `cache` and `CAP_NET_BIND_SERVICE`, `ready = ["/usr/bin/curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:80/"]`.
+
+**These images don't start in a run yet:** `mysql:8.0`, `mysql:8.4` and `mysql:9`, and each image that is built on Oracle Linux or Amazon Linux, also one that you build yourself. With Docker they start, so the trial below doesn't show it.
 
 **Any other image:** this starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`:
 
@@ -268,6 +277,7 @@ docker run --rm --read-only --cap-drop ALL \
 | `The model's run files cannot be used, so the run was not started: .workers/services.toml: …` | an error in the file, or a field that doesn't exist here, such as `restart`: correct what it names |
 | `The run could not be started because of a fault on our side, in how we build your product; …` | you get this also for a `VOLUME` without a place. Give it a `disk` or a `memory`. For Redis: `memory = { "/data" = 64 }` |
 | `The run could not be started because of a fault on our side; we tried …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image in `build.toml` |
+| `The run could not be started because of a fault on our side. Nothing is wrong with your branch. …` | you get this also for an image that doesn't start in a run yet, such as `mysql:9`: use another one, such as `mysql:8.0-debian`. No such image? Start the run again. If it fails in the same way, write to us in Slack |
 | `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `ready` never succeeded. The run has no log, so go through the four points above for each container, then try its image as above |
 
 **A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`. For a product that confirms nothing, it is the smallest honest check.
