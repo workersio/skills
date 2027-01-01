@@ -230,6 +230,8 @@ These official images started in our runs:
 
 Keep the `-h db` of `pg_isready`: without it, PostgreSQL can answer while it still creates its data. No version in the compose file? `docker run --rm postgres --version` prints it.
 
+**You ship another version?** A run tests the one in `compose.yaml`, so try your product with this one on your machine first.
+
 **Any other image:** take its Debian, Ubuntu or Alpine build. Has it none? Build the image yourself on one of the three.
 
 **Try it on your machine** before the first run, in the model folder. On a Mac with an Apple chip, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the command, because a run takes the images for that platform:
@@ -277,6 +279,7 @@ Good: a line `Model:` with your folder, and the run's id. The build doesn't coun
 
 **3. Follow:** `wio run log RUN --follow`
 Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
+After a run that passed, `wio run log RUN` shows its last branch, and that one can end with `The step crashed`. Does `wio run branches RUN` have `crashed` with `0` under `FAILS` there? Then, as a rule, the run ended while this branch was still going.
 
 **4. The outcome:** `wio run view RUN`
 
@@ -287,7 +290,7 @@ Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first
 | `error` | It did not start, or it broke off: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend the build, and start again. A fault on our side? Start again. The same once more: see "The run doesn't start?" in part 2. |
 | `Not judged` | These checks had no case, or could not know. That is not a pass. |
 
-`Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`.
+`Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`. A kill that says `missed` came too late: the call was over, so nothing was killed, and there is nothing to mend. This log can show a few more kills than `Totals`, which leaves out one that lands just after the answer.
 
 Which model did it use? `wio run model RUN` lists its files, and `wio run model RUN promises.py` prints one. A run from a model folder has none there, so commit the folder before each run.
 
