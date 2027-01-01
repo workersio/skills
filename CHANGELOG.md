@@ -4,7 +4,7 @@ All notable changes to `@workersio/skills` are tracked here.
 
 ## 1.4.1
 
-- Each service that a fault kills needs a `healthcheck`, also a cache. Else the checks after the kill can stay open.
+- A cache that a fault kills needs a `healthcheck` too. Else a check after the kill can stay open.
 
 ## 1.4.0
 
