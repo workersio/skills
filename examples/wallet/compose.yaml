@@ -1,0 +1,17 @@
+# Docker Compose and Workers IO both read this file.
+services:
+  api:
+    build:
+      context: https://github.com/workersio/skills.git#main:examples/wallet/app
+    command: [/usr/local/bin/python3, -u, /wallet.py]
+    volumes: ["data:/data"]
+    healthcheck:
+      test: [CMD, /usr/local/bin/python3, -c, "import urllib.request as u; u.urlopen('http://api:8080/accounts')"]
+      interval: 2s
+      retries: 30
+    read_only: true
+
+volumes:
+  data:
+
+x-workers: { memory_mib: 1024 }

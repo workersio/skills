@@ -1,0 +1,4 @@
+# Only Docker Compose on your own machine reads this file.
+services:
+  app:
+    ports: ["8000:8000"]

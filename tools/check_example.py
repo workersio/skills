@@ -32,7 +32,7 @@ def lines(code: str) -> list[str]:
 
 def differences(page: str) -> list[str]:
     """What the page shows and the folder does not have, by file."""
-    blocks = re.findall(r"```(?:python|toml)\n# ([\w/.]+)[^\n]*\n(.*?)```", page, re.S)
+    blocks = re.findall(r"```(?:python|yaml)\n# ([\w/.]+)[^\n]*\n(.*?)```", page, re.S)
     if not blocks:
         return ["the page shows no example"]
     missing = []

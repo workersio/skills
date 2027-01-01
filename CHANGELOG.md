@@ -2,6 +2,13 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.2.0
+
+- A product is described in one `compose.yaml` and one `faults.yaml`. Docker Compose reads the same `compose.yaml`, so a
+  model starts on your own machine too. The two files of an older model still work.
+- `wio lint` reads both files as a run does, so the skill says only what it doesn't see.
+- `examples/wallet` and `examples/shop` have the new files, and find a service by its name in place of an address.
+
 ## 1.1.4
 
 - The list of official images names the ones that started in our runs. For any other image, the skill says what to do.

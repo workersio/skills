@@ -1,9 +1,0 @@
-[source.shop]
-# Change: your repository on GitHub. If it is private, add private = true.
-repo = "github.com/workersio/skills"
-# Change: the folder of your Dockerfile, from the root of your repository.
-build = "docker build -t shop examples/shop/app && keep-image server shop"
-images = ["server"]
-
-[setup.full]
-needs = ["shop"]

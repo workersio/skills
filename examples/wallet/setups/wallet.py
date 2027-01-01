@@ -10,4 +10,4 @@ def back(handles, name, part):
 
 @setup(fault_targets={"process_killed": ["api"]}, fault_wait=back)
 def wallet():
-    yield {"wallet": Wallet("http://10.77.0.2:8080")}
+    yield {"wallet": Wallet("http://api:8080")}
