@@ -148,7 +148,7 @@ def wallet():
     yield {"wallet": Wallet("http://api:8080")}
 ```
 
-The function takes no argument, unless something must be there from the start, such as three replicas. Then it is an option with a default, `def wallet(replicas: int = 3)`, which the function uses or `compose.yaml` hands on: `REPLICAS: "${replicas:-3}"` under `environment`. What an operator does while it runs, such as a restart with another setting, is an action, and the setting is its input. Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
+The function takes no argument, unless something must be there from the start, such as three replicas. Then it is an option with a default, `def wallet(replicas: int = 3)`, which the function uses or `compose.yaml` hands on: `REPLICAS: "${replicas:-3}"` under `environment`. What an operator does while it runs, such as a restart with another setting, is an action, and the setting is its input: search https://workers.io/docs/llms-full.txt for `Restart with another setting`. Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
 
 **Each setup with a fault needs a check with `at="end"` that it switches on.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check without an `Action`. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
 

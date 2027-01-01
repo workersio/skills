@@ -4,6 +4,7 @@ All notable changes to `@workersio/skills` are tracked here.
 
 ## 1.4.1
 
+- A restart with another setting leads to its example in the docs.
 - A cache that a fault kills needs a `healthcheck` too. Else a check after the kill can stay open.
 
 ## 1.4.0
