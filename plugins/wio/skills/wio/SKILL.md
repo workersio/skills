@@ -374,8 +374,8 @@ F2 is the product: bob had 0, asked for 1, and got it. F4 is the check: another 
 wio run start wallet --branch main --limit 15m --resources accounts --faults process_killed
 ```
 
-- **`--resources`:** the one that the check of your promise takes. It compares two? Name both: `--resources orders,answers`. An action that takes no row of a named resource and changes none is called much less, perhaps never. You need it? Name the resource behind its input too, the one after `ref=`, and count its calls after the run, as in part 2.
-- **`--faults`:** one that can break this promise. `KIND` can hit any of its targets, `KIND@TARGET` only that one, and a link stands in quotes: `'network_partitioned@app>db'`. `none` tells whether the failure needs a fault. Calls still run side by side.
+- **`--resources`:** the one that the check of your promise takes. It compares two? Name both: `--resources orders,answers`. An action that takes no row of a named resource and changes none is called much less, perhaps never. You need it? Name its resource too, the one after `ref=` or the one that it changes, and count its calls after the run, as in part 2.
+- **`--faults`:** one that can break this promise. `KIND` can hit any of its targets, `KIND@TARGET` only that one, and a link stands in quotes: `'network_partitioned@app>db'`. With `none`, does the failure still come? Then it needs no fault. A pass doesn't prove that it needs one. Calls still run side by side.
 - **`--option NAME=VALUE`** changes one option of the setup.
 
 A wrong name starts no run, and the answer lists the right ones. A pass counts only for what was on: `wio run view RUN` has it under `Resources:` and `Faults:`. Look at `Not judged` and at the faults in `Totals:` (step 4), then start a wide run.
