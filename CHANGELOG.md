@@ -2,6 +2,12 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.3.0
+
+- What a run does to the product is called an action: the folder `actions/`, `@action`, `Action` and `call.action`. The
+  older word was flow. An older model runs as before, and the skill says how to change it.
+- `examples/wallet` and `examples/shop` have the new names. They need `workersio` 0.6.7.
+
 ## 1.2.1
 
 - `examples/shop` has one mistake on purpose, so that a first run of it finds a lost order. The mistake is in

@@ -2,7 +2,7 @@ import http.client
 import json
 from types import SimpleNamespace
 
-from ..flows.orders import Orders
+from ..actions.orders import Orders
 
 
 def as_json(text: bytes) -> object:

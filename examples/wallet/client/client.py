@@ -1,6 +1,6 @@
 import requests
 
-from ..flows.accounts import Accounts
+from ..actions.accounts import Accounts
 
 
 class Wallet(requests.Session, Accounts):

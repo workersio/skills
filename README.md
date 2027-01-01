@@ -6,7 +6,7 @@ you change like your own code. This skill teaches your coding agent to work on i
 
 The skill is one file, [wio](plugins/wio/skills/wio/SKILL.md), in the order of the work:
 
-1. **The words:** promise, flow, input, resource, check, fault, setup, run, branch.
+1. **The words:** promise, action, input, resource, check, fault, setup, run, branch.
 2. **Build or change a model,** and say how your product is built and started.
 3. **Start a run and read it:** what failed, what held, what was never judged, and who is wrong.
 4. **File a bug and check a fix.**
@@ -63,6 +63,6 @@ the same `compose.yaml`.
 Open a pull request. The skill stays one file and says only what holds today. The rest stands in
 the [docs](https://workers.io/docs); for an agent, they are one file: https://workers.io/docs/llms-full.txt.
 
-Tried with `wio` 0.28.4 and `workersio` 0.6.5.
+Tried with `wio` 0.28.6 and `workersio` 0.6.7.
 
 MIT, see [LICENSE](LICENSE).
