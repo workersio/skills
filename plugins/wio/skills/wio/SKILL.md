@@ -196,7 +196,7 @@ cd shop-model
 wio lint
 ```
 
-Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? After `The Python files are clean`, the last line names the mistake. After `Clean`, look at two names: the file must be named exactly `compose.yaml`, and the folder needs `setups/`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Only Docker Compose reads the `compose.override.yaml` beside it: put your service there in the place of `app`, or delete the file. Then run `wio lint`: most lines stay as they are. Of each other one it says what to write instead, with its line. Run it again after each change, until its last line is the one of what starts. A service gets a new name? Change it also in `depends_on`, in `healthcheck` and in the addresses under `environment`: 31 characters at most, 15 if a fault kills it.
+Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? After `The Python files are clean`, the last line names the mistake. After `Clean`, look at two names: the file must be named exactly `compose.yaml`, and the folder needs `setups/`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Only Docker Compose reads the `compose.override.yaml` beside it: put your service there in the place of `app`, or delete the file. Then run `wio lint`: most lines stay as they are. Of each other one it says what to write instead, with its line. Run it again after each change, until it prints `Clean` and a line with what starts. A service gets a new name? Change it also in `depends_on`, in `healthcheck` and in the addresses under `environment`: 31 characters at most, 15 if a fault kills it.
 
 What `wio lint` can't see:
 
@@ -240,7 +240,7 @@ Keep the `-h db`: without it, the database can answer while it still creates its
 
 **Any other image:** take its Debian, Ubuntu or Alpine build. Has it none? Build the image yourself on one of the three.
 
-**Try it on your machine** before the first run, in the model folder, once `wio lint` ends with the line of what starts. On a Mac with an Apple chip, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the command, because a run takes the images for that platform:
+**Try it on your machine** before the first run, in the model folder, once `wio lint` prints `Clean` and the line of what starts. On a Mac with an Apple chip, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the command, because a run takes the images for that platform:
 
 ```bash
 docker compose -p model-trial up --build --wait
