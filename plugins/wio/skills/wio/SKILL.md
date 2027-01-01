@@ -187,7 +187,7 @@ cd shop-model
 wio lint
 ```
 
-Good: `Clean`, and then a line with what starts. No second line? The file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. `app/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
+Good: `Clean`, and then a line with what starts. No second line? The file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. `app/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Copy the file itself: a symbolic link doesn't reach the run. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
 
 1. **`build`** stands in your own service. It is a table, and its `context` names your repository: `https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and is the repository that your project is connected to. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Put a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, because a run tests a commit.
 2. **Each public image** has its digest after the tag: `postgres:18@sha256:…`. `docker pull postgres:18` prints it.
@@ -197,7 +197,7 @@ Good: `Clean`, and then a line with what starts. No second line? The file must b
 6. **`ports`** goes into `compose.override.yaml`, which only Docker Compose reads.
 7. **`x-workers: { memory_mib: 2048 }`** at the end is the memory of the virtual machine for all containers, from 512 to 32768.
 
-Some of these go into your `Dockerfile`. You can't change the one in your repository? Put your own [into a folder of the model](https://workers.io/docs/sdk/compose-file#builds).
+Some of these go into your `Dockerfile`. You can't change the one in your repository? Put your own [into a folder of the model](https://workers.io/docs/sdk/compose-file#builds). A file of that folder can arrive without its right to execute, so a script that your `Dockerfile` copies from there needs `RUN chmod +x`.
 
 | Also in your file | What to do |
 |---|---|
