@@ -191,7 +191,7 @@ Good: `Clean`, and then a line with what starts. No second line? Then your `wio`
 
 1. **`build`** is a table, and its `context` names your repository: `https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and is the repository that your project is connected to. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Put a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, because a run tests a commit.
 2. **Each public image** has its digest after the tag: `postgres:18@sha256:…`. `docker pull postgres:18` prints it.
-3. **Each service** has `read_only: true`, and each folder that its program writes to stands in `volumes` or in `tmpfs`. A volume keeps its files when the run kills the container, `tmpfs` doesn't. In `tmpfs` a folder has its size, up to 256 MiB: `"/tmp:size=64m"`.
+3. **Each service** has `read_only: true`, and each folder that its program writes to stands in `volumes` or in `tmpfs`. A volume keeps its files when the run kills the container, `tmpfs` doesn't. In `tmpfs` a folder has its size, up to 256 MiB: `"/tmp:size=64m"`. In a run a new volume isn't empty: it holds `lost+found` and a small file of ours. A database that wants an empty folder gets a folder inside the volume, as `PGDATA` for PostgreSQL 17 below.
 4. **Each `VOLUME` of an image** needs such a place too, with exactly the same path. `wio lint` doesn't see it: `docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them.
 5. **`healthcheck`,** for the app and each database: `CMD` and the full path of a program. Without one, a container counts as ready when it starts. `start_period` plus `interval` times `retries` is 300 seconds at most.
 6. **`ports`** goes into `compose.override.yaml`, which only Docker Compose reads.
@@ -207,6 +207,7 @@ Some of these go into your `Dockerfile`. You can't change the one in your reposi
 | `${NAME}` | the value itself. `${NAME:-value}` also works, but only in `environment`, `command` and `healthcheck` |
 | `container_name` | take it out: in a run it replaces the name of the service |
 | `volumes` with a path of your machine | copy the files into the image, in your `Dockerfile` |
+| `volumes` at a folder that has files in the image | a new volume in a run doesn't get these files: copy them in `command`, before the app starts |
 | a volume over 512 MiB | under `volumes`: `orders: { x-workers: { size_mib: 2048 } }` |
 | `cap_add`, `privileged` | a run gives `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `KILL`, `NET_BIND_SERVICE`, `SETGID` and `SETUID`, all of them to a container without `cap_drop` and `cap_add`. Take each other right out |
 | `restart: always`, `networks`, and each other key that `wio lint` names | take it out. All services reach each other by name, and after a fault a run always starts the container again |
