@@ -4,10 +4,11 @@ All notable changes to `@workersio/skills` are tracked here.
 
 ## 1.3.2
 
-- Reading a failed run begins with its setup and its options. To find out who is wrong, ask first whether any answer
-  could have passed, and then whether another call changed the same account under another input's name.
-- The skill says which two paths to compare with the one that failed, and that two failures in the same words can have
-  two causes.
+- Reading a failed run begins with its setup and its options. To find out who is wrong, ask first whether a
+  product without a bug could have passed, and then whether another call changed the same account under another
+  input's name.
+- The skill says which two paths to compare with the one that failed, and that two failures in almost the same words
+  can have two causes.
 - It says how to print every call of a run, and no longer explains `The step crashed`: the docs do, on Read a run.
 - It says that you can't look up after a run what a resource read, and what to do instead.
 - It says that a model never holds which bugs a product has.
