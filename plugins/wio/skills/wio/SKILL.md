@@ -422,7 +422,7 @@ The docs say: "409 when the balance is too low" (P-WD-1).
 
 Lost or wrong data needs no amount, and a wrong answer counts as wrong data. For money, count what one user can lose in a day. If the loss is yours and not the user's, count your whole day. Your team may set other amounts.
 
-Then go one level down if the harm heals by itself, on a retry or with help from support, and one more if only a forced kill brings it. A rare bug keeps its level. The example is `critical`: the stored balance is wrong, and a plain call does it.
+Then go one level down if the harm heals by itself, on a retry, or with help from support and without a loss, and one more if only a forced kill brings it. A rare bug keeps its level. The example is `critical`: the stored balance is wrong, and a plain call does it.
 
 **16. File it:**
 
