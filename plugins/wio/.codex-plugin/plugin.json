@@ -1,6 +1,6 @@
 {
   "name": "wio",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "One skill for work on a Workers model: build it, start and read a run, and write up a bug.",
   "author": {
     "name": "workers.io",

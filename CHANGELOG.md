@@ -2,6 +2,12 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.2.1
+
+- `examples/shop` has one mistake on purpose, so that a first run of it finds a lost order. The mistake is in
+  `app-with-a-mistake/`, and one line of `compose.yaml` names that folder. The right shop stays in `app/`.
+- The promises of `examples/shop` name the public address of the page that they quote.
+
 ## 1.2.0
 
 - A product is described in one `compose.yaml` and one `faults.yaml`. Docker Compose reads the same `compose.yaml`, so a
