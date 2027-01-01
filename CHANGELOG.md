@@ -2,6 +2,14 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.4.0
+
+- Your compose file goes in nearly as it is: `wio lint` names each line that has to change, with what to write instead. The text keeps only what the lint can't see.
+- A public image needs no digest, and `read_only` is yours to choose.
+- `env_file` stays, and a file beside `compose.yaml` can be mounted.
+- A volume with a `name` of its own is dealt with at the trial on your machine.
+- The reasons of a run that doesn't start are as they are printed today, and a new commit that no longer starts has its own question.
+
 ## 1.3.11
 
 - `edges` holds values that the product accepts, `invalid` those it refuses, in the text and in both examples.
