@@ -2,6 +2,12 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.1.1
+
+- `examples/shop`: its client sends JSON with the right header, and an answer that is no JSON doesn't stop it. Before, a
+  product in Express refused each order or took an empty one, and a run could still pass.
+- The part on compose files starts with a copy of `examples/shop`, and says what `wio lint` doesn't check.
+
 ## 1.1.0
 
 - The skill says where each line of a compose file goes in `build.toml` and `services.toml`, and what is different there.
