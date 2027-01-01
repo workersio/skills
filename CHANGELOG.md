@@ -2,6 +2,10 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.4.4
+
+- The resource of the wallet has a number, in the text and in the example. It guides the search, and a run can be narrowed to a resource only when that has a number or a dimension.
+
 ## 1.4.3
 
 - A private repository has to be connected to Workers. When a run is refused, its reason says what to do.
