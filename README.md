@@ -63,6 +63,6 @@ the same `compose.yaml`.
 Open a pull request. The skill stays one file and says only what holds today. The rest stands in
 the [docs](https://workers.io/docs); for an agent, they are one file: https://workers.io/docs/llms-full.txt.
 
-Tried with `wio` 0.28.5 and `workersio` 0.6.7.
+Tried with `wio` 0.28.7 and `workersio` 0.6.7.
 
 MIT, see [LICENSE](LICENSE).

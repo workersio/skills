@@ -6,6 +6,7 @@ All notable changes to `@workersio/skills` are tracked here.
 
 - The skill and the examples name the pages of the docs as the new menu does: `compose.yaml` and Your product.
 - The skill says how to change an older model that still has `build.toml` and `services.toml`.
+- The command that counts the calls of an action has the new word, and needs `wio` 0.28.7.
 
 ## 1.3.0
 
