@@ -29,6 +29,12 @@ You have a model already? Start with its `README.md`. `wio guide`, in the folder
 
 **One model for your whole company,** in the repository that most of your setups test. Your other repositories stand in its `compose.yaml`, each under the `build` of its service. Make a second model only for a fundamentally different product: one that shares no service and no promise with the first.
 
+**Asked to make a model better?** Add one thing at a time:
+1. Take from your docs the promise that matters most to users and that the model doesn't have. Its `README.md` or `checks/README.md` can list what is missing: take your line out of that list afterwards.
+2. Look in the product's code whether the call can succeed today: a check on a way that is always closed finds nothing. One more value for an action that is there beats a second action. Search the folder for the name of the action or check beside yours, and see at each place whether yours belongs there too: `wio lint` doesn't tell you.
+3. It is done when you saw the new check fail once, and a run judged it. Should its call succeed, and was it refused each time? Then the check has proved nothing yet: change the call. More checks alone say nothing.
+4. In the pull request, say what the model can find now and could not before.
+
 **A promise,** in the words of your docs:
 
 ```python
@@ -80,7 +86,7 @@ def accounts(wallet) -> list[dict]:
     return answer.json()
 ```
 
-An error raises here: an empty list would say that every account is gone.
+An error raises here: an empty list would say that every account is gone. To read the database itself, and not through your product, search https://workers.io/docs/llms-full.txt for `read = "sql"`.
 
 **A check:**
 
@@ -260,7 +266,7 @@ Good: everything starts, also after the kill, and what you wrote before it is st
 | `The run could not be started because of a fault on our side; we tried …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image under `build` |
 | `The run could not be started because of a fault on our side. Nothing is wrong with your branch. …` | the base of an image can lead to this too. Take the Debian, Ubuntu or Alpine build of each public image, by its digest, and build your own images on one of the three. Then start the run again. If it fails in the same way, write to us in Slack |
 
-**A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`. For a product that confirms nothing, it is the smallest honest check.
+**A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`.
 
 All keys of the two files: search https://workers.io/docs/llms-full.txt for `# compose.yaml`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place, and still runs with them. To change it, write the two new files and take both old ones out.
 
@@ -303,7 +309,7 @@ Read `Setup:` and each `Option:` first. A check can be right for one value of an
 Which model did it use? `wio run model RUN` lists its files, and `wio run model RUN promises.py` prints one. A run from a model folder has none there, so commit the folder before each run.
 
 **5. Why was a check not judged?** `wio run log RUN --all-branches --steps --kind note | grep overdraw_answers_409 | sed 's/.*decided: //' | sort | uniq -c`
-Good: each reason with its count, such as `5431 no call of withdraw`. A failed check has some too. If it never judged: more time, or better inputs. `accounts was not read` means that the product didn't answer.
+Good: each reason with its count, such as `5431 no call of withdraw`. A failed check has some too. If it never judged: more time, or better inputs. `accounts was not read` means that the product didn't answer. Where did it judge, and what did it say? `wio run log RUN --all-branches --steps --kind check | grep overdraw_answers_409`
 
 **6. The failures:** `wio run failures RUN`
 
@@ -324,7 +330,7 @@ The check's line says only what the check knows. Find its words in the model: "n
 - One that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
 
 Two calls side by side? A result doesn't name its call. With `wio run log RUN --branch 125 --json` it does: `call` in the result is the `seqNum` of the call's line in the same branch.
-To search in all calls: `wio run log RUN --all-branches --kind call > calls.txt`. Let it end, which can take minutes: a file cut short looks whole. With `--steps` it prints none.
+To search in all calls: `wio run log RUN --all-branches --kind call --kind result > calls.txt`, with their answers. Let it end, which can take minutes: a file cut short looks whole. With `--steps` it prints none.
 
 **8. Play it again,** once the run is over: `wio replay RUN F2`
 It plays the shortest path that the run found. `wio run log REPLAY --path`, with the replay's id, prints its calls and answers.
