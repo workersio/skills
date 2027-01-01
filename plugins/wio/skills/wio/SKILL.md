@@ -237,7 +237,7 @@ The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](http
 - MySQL 8: a `disk` at `/var/lib/mysql`, `args = ["--datadir=/var/lib/mysql/data"]`, `memory = { "/var/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mysqladmin", "-h", "127.0.0.1", "ping"]`.
 - nginx: `memory = { "/var/cache/nginx" = 64, "/run" = 1 }`, the three rights of `cache` and `CAP_NET_BIND_SERVICE`, `ready = ["/usr/bin/curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:80/"]`.
 
-**Any other image:** this starts it on your machine with the limits of a run on files, rights and the network. Its variables go after `-e`:
+**Any other image:** this starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`:
 
 ```bash
 docker run --rm --read-only --cap-drop ALL \
@@ -247,7 +247,7 @@ docker run --rm --read-only --cap-drop ALL \
   IMAGE
 ```
 
-`Read-only file system`: add `--tmpfs FOLDER:exec`, or `--tmpfs FOLDER:exec,mode=755` if the image doesn't have the folder. `Operation not permitted` or `Permission denied`: add a right, for example `--cap-add CAP_CHOWN`, which helps only a program that runs as root. Then write the same into `services.toml`. This isn't the run: docker gives each `VOLUME` a place by itself (`docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them), and it doesn't show what a start after a kill needs: give a database on a `disk` the five rights of `db`.
+`Read-only file system`: add `--tmpfs FOLDER:exec`, or `--tmpfs FOLDER:exec,mode=755` if the image doesn't have the folder. `Operation not permitted` or `Permission denied`: add a right, for example `--cap-add CAP_CHOWN`, which helps only a program that runs as root. Then write the same into `services.toml`. This isn't the run: your other containers are missing, so an app that connects to its database at the start ends with a connection error; docker gives each `VOLUME` a place by itself (`docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them), and it doesn't show what a start after a kill needs: give a database on a `disk` the five rights of `db`.
 
 **The run doesn't start?** `wio run view RUN` gives the reason. For `services.toml` it is usually one of these:
 
