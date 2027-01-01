@@ -7,6 +7,8 @@ All notable changes to `@workersio/skills` are tracked here.
 - One model for the whole company, in the repository that most setups test. A second one is only for a fundamentally
   different product.
 - How a run takes a branch of each other repository, with an example.
+- `replay` under `SCOPE` also marks an end that the run read ahead of time, and not one that it read late.
+- What to do when a private repository is refused.
 
 ## 1.3.4
 
