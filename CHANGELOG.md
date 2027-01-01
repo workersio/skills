@@ -9,6 +9,7 @@ All notable changes to `@workersio/skills` are tracked here.
 - The skill says which two paths to compare with the one that failed, and that two failures in the same words can have
   two causes.
 - It says how to print every call of a run, and no longer explains `The step crashed`: the docs do, on Read a run.
+- It says that you can't look up after a run what a resource read, and what to do instead.
 - It says that a model never holds which bugs a product has.
 
 ## 1.3.1
