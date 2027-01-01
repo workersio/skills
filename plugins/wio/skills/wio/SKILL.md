@@ -281,27 +281,27 @@ Good: `Clean`, and the counts grew by what you added.
 
 **2. Start:** `wio run start wallet --branch main --limit 15m`
 `ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to the one that is your project's own, and if none is, to the first in the file. `--ref NAME=BRANCH` names another's, by its name in small letters, else the branch in `compose.yaml` counts. Does Workers keep your model in a model repository? What you change in your folder counts without a merge there, also how your product is built.
-Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit, the start of your product does.
+Good: a line `Model:` with your folder, and the run's id.
 
 **3. Follow:** `wio run log RUN --follow`
 Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
 
 **4. The outcome:** `wio run view RUN`
-Read `Setup:` and each `Option:` first. A check can be right for one value of an option and wrong for another. An option without a line wasn't given at the start: `setups/` has its default, or `compose.yaml` sets it.
+Read `Setup:` and each `Option:` first. A check can be right for one value of an option and wrong for another. An option without a line wasn't given at the start: `setups/` has its default, or `compose.yaml` sets it. The lines `Issue:` are the titles of linked issues: judge first (step 9), then read them.
 
 | It says | It means |
 |---|---|
-| `passed` | No check failed on these paths, in this setup, with these faults, in this time. No more than that. |
+| `passed` | No check failed on these paths, in this setup, with these faults, in this time. |
 | `failed` | At least one check was false on at least one path. |
 | `error` | It did not start, or it broke off: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend the build, and start again. A fault on our side? Start again. The same once more: see "The run doesn't start?" in part 2. |
 | `Not judged` | These checks had no case, or could not know. That is not a pass. |
 
-`Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`. A kill that says `missed` came too late: the call was over, so nothing was killed, and there is nothing to mend. This log can show a few more kills than `Totals`, which leaves out one that lands just after the answer.
+`Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`.
 
 Which model did it use? `wio run model RUN` lists its files, and `wio run model RUN promises.py` prints one. A run from a model folder has none there, so commit the folder before each run.
 
 **5. Why was a check not judged?** `wio run log RUN --all-branches --steps --kind note | grep overdraw_answers_409 | sed 's/.*decided: //' | sort | uniq -c`
-Good: each reason with its count, such as `5431 no call of withdraw`. A failed check has some too. If it never judged: more time, or better inputs. `accounts was not read` means that the product didn't answer. Right after a kill that is normal, as long as a check with `at="end"` judges later.
+Good: each reason with its count, such as `5431 no call of withdraw`. A failed check has some too. If it never judged: more time, or better inputs. `accounts was not read` means that the product didn't answer.
 
 **6. The failures:** `wio run failures RUN`
 
@@ -312,15 +312,16 @@ F2      yes        17 #17      537 -     accounts:overdraw_answers_409  asked fo
 F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused, but money moved
 ```
 
-F1 and F2 broke at the same step: one cause, two checks. The other way round, two lines of one check in almost the same words can have two causes, one in the product and one in the check. Read the calls of both.
+F1 and F2 broke at the same step: one cause, two checks. The other way round, two lines of one check in almost the same words can have two causes: read the calls of both. And `on #17 and 2 more branches`, in `wio run view`, can be one path that the run played again: then `wio run branches RUN` says `replay` under `SCOPE`. An end that it read late, for the first time, says so too: compare the calls.
 
 **7. What led to one:** `wio replay show RUN F3`
 It plays nothing. It prints the path on which the search found the failure: calls, answers and faults. For a line that you don't understand, search https://workers.io/docs/llms-full.txt for `Words in the log`. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. The value that came of it, and what a resource read, can't be looked up after the run. Read the check's line. Let `expect` say both sides, as in part 2: a new run then shows them.
-The line says only what the check knows. The cause can be another call for the same account, later than the one it names. So compare two more paths:
+An answer of 500? Read what the product logged then: `wio run log RUN --branch 125 --path --source api`.
+The check's line says only what the check knows. Find its words in the model: "no answer in 5 s" can be what a resource writes when its own time ran out, not what the product said. The cause can be another call for the same account, later than the one it names. So compare two more paths:
 - The shortest that fails the same way: step 8 plays it. What it doesn't have isn't the cause.
 - One that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
 
-Two calls side by side? A result doesn't name its call. With `wio run log RUN --branch 125 --json` it does: `call` in the result is the `seqNum` of the call's line in the same branch. For a call that was held in the middle, that line says `goes on from where it was stopped`.
+Two calls side by side? A result doesn't name its call. With `wio run log RUN --branch 125 --json` it does: `call` in the result is the `seqNum` of the call's line in the same branch.
 To search in all calls: `wio run log RUN --all-branches --kind call > calls.txt`. Let it end, which can take minutes: a file cut short looks whole. With `--steps` it prints none.
 
 **8. Play it again,** once the run is over: `wio replay RUN F2`
@@ -335,16 +336,16 @@ It plays the shortest path that the run found. `wio run log REPLAY --path`, with
 Could not be played, or refused? Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
 
 **9. Who is wrong?** A mistake in the model comes back in every replay too. Read each call and answer, and ask in this order:
-1. Could a product without a bug have passed here? If not, it isn't the product: 2 to 5 say what is wrong.
-2. The setup: did each part start, and stay up?
-3. A stand-in for another service: does the real one answer like this?
-4. The check: did it know enough? Did another call run beside this one, or change the same account on purpose, under another input's name, such as the `to` of a transfer? And does that explain what it saw?
-5. The promise: do your docs say it? If it is `assumed`, decide first whether you promise it. Was the product built to do otherwise? Then its owner chooses: change the promise in the model, or change the product.
+1. The promise: do your docs say it, for this run's setup and options? A limit to a version, an engine or a mode can stand at the top of the page, far from the sentence that the check quotes. If it is `assumed`, decide first whether you promise it. Was the product built to do otherwise? Then its owner chooses: change the promise in the model, or change the product.
+2. Could a product without a bug have passed here? If not, it isn't the product: it's the promise, or 3 to 5.
+3. The setup: did each part start, and stay up?
+4. A stand-in for another service: does the real one answer like this?
+5. The check: did it know enough? Did another call run beside this one, or change the same account on purpose, under another input's name, such as the `to` of a transfer? And does that explain what it saw?
 6. The product, if a real user can meet it, however rarely. It is no bug if your own rules forbid the input, or if somebody you trust would have to do wrong.
 
 The check is right, but a number in its line is wrong? Mend the line, and take into the issue only numbers that the calls show.
 
-Let somebody who did not find it answer the same, from the run and not from your opinion.
+Let somebody who didn't find it answer the same from the run alone.
 
 F2 is the product: Alice had 0, asked for 1, and got it. F3 is the check: a deposit ran beside the refused withdrawal and moved the money. It must skip such a call, as `_alone` does in part 2.
 
