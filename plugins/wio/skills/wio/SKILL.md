@@ -246,9 +246,9 @@ These official images started in our runs:
 - PostgreSQL 18 and 19: as `db`, with your digest and your version in the path of `ready`, but with the `disk` at `/var/lib/postgresql`. `PGDATA` stays as it is. For 19, our runs also gave the right `CAP_KILL`.
 - Redis 7: as `cache` of the shop.
 
-The `-alpine` image of PostgreSQL 18 started in our runs too. There the path is `/usr/local/bin/pg_isready`. No version in the compose file? `docker run --rm postgres --version` prints it.
+The `-alpine` image of PostgreSQL 18 started in our runs too. In an `-alpine` image of PostgreSQL the path is `/usr/local/bin/pg_isready`. No version in the compose file? `docker run --rm postgres --version` prints it.
 
-**Any other image:** take its Debian or Alpine build. This starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`:
+**Any other image:** take its Debian, Ubuntu or Alpine build. Has it none? Build the image yourself on one of the three, in `build.toml`. This starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`. On a Mac with an Apple chip, add `--platform linux/amd64`, because a run takes the image for that platform:
 
 ```bash
 docker run --rm --read-only --cap-drop ALL \
@@ -267,7 +267,7 @@ docker run --rm --read-only --cap-drop ALL \
 | `The model's run files cannot be used, so the run was not started: .workers/services.toml: …` | an error in the file, or a field that doesn't exist here, such as `restart`: correct what it names |
 | `The run could not be started because of a fault on our side, in how we build your product; …` | you get this also for a `VOLUME` without a place. Give it a `disk` or a `memory`. For Redis: `memory = { "/data" = 64 }` |
 | `The run could not be started because of a fault on our side; we tried …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image in `build.toml` |
-| `The run could not be started because of a fault on our side. Nothing is wrong with your branch. …` | the base of an image can lead to this too. Take the Debian or Alpine build of each public image, by its digest, and build your own images on one of the two. Then start the run again. If it fails in the same way, write to us in Slack |
+| `The run could not be started because of a fault on our side. Nothing is wrong with your branch. …` | the base of an image can lead to this too. Take the Debian, Ubuntu or Alpine build of each public image, by its digest, and build your own images on one of the three. Then start the run again. If it fails in the same way, write to us in Slack |
 | `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `ready` never succeeded. The run has no log, so go through the four points above for each container, then try its image as above |
 
 **A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`. For a product that confirms nothing, it is the smallest honest check.
