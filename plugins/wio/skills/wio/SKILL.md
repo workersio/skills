@@ -219,10 +219,18 @@ Four things are different from compose:
 
 1. **Containers have addresses, not names.** The first one has `10.77.0.2`, the next one `10.77.0.3`, and so on: `db:5432` becomes `10.77.0.2:5432`.
 2. **The files of an image are read-only.** Each folder that the program writes to needs a `disk` or a `memory`. A disk keeps its files when the run kills the container, `memory` doesn't.
-3. **A `VOLUME` of an image** needs a `disk` or a `memory` too.
+3. **A `VOLUME` of an image** needs a `disk` or a `memory` with exactly the same path.
 4. **A container has no rights,** even if its program runs as root. List what it needs in `capabilities`. An image that changes the owner of a folder and then its own user needs five: see `db` in the shop.
 
-The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop). Its database block fits PostgreSQL 14 to 17: change the digest and the `17` in the path of `pg_isready`.
+The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop). Its database block fits PostgreSQL 14 to 17: change the digest and the `17` in the path of `pg_isready`. From 18 on, the image has its `VOLUME` at `/var/lib/postgresql`.
+
+**The run doesn't start?** `wio run view RUN` gives the reason. For `services.toml` it is one of these:
+
+| The reason | What to do |
+|---|---|
+| `The model's run files cannot be used, so the run was not started: .workers/services.toml: …` | an error in the file, or a field that doesn't exist here, such as `restart`: correct what it names |
+| `The run could not be started because of a fault on our side, in how we build your product; …` | you get this also for a `VOLUME` without a place. Give it a `disk` or a `memory`. For Redis: `memory = { "/data" = 64 }` |
+| `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `ready` never succeeded. The run has no log, so go through the four points above for each container |
 
 **A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`.
 
