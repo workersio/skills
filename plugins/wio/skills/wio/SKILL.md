@@ -222,14 +222,14 @@ What `wio lint` can't see:
 
 **Your image has a `USER` line, or the service a `user`?** Then its program doesn't run as root, and rights don't help it. It can write to a volume and listen on ports from 1024. For a folder in `tmpfs`, make the folder in your `Dockerfile` with `chmod 1777`.
 
-These official images started in our runs, each with `read_only: true`:
+These official images started in our runs, each with a digest and `read_only: true`:
 
-- PostgreSQL 18 and 19: as `db` of the shop.
-- PostgreSQL 14 to 17: as `db`, with the volume at `/var/lib/postgresql/data`, and `PGDATA: /var/lib/postgresql/data/pgdata` under `environment`.
-- Redis 7: as `cache` of the shop. Redis 8 had a volume at `/data` and `command: [redis-server, --appendonly, "yes", --appendfsync, always]`, and so it kept its data when it was killed.
-- nginx 1.31: `tmpfs` is `["/var/cache/nginx:size=64m", "/run:size=1m"]`, and `test` is `[CMD, curl, -fsS, -o, /dev/null, "http://127.0.0.1:80/"]`.
-- MariaDB 11.8: the volume is at `/var/lib/mysql`, `tmpfs` is `["/run/mysqld:size=1m", "/tmp:size=64m"]`, and `test` is `[CMD, mariadb-admin, -h, 127.0.0.1, ping]`. Keep `127.0.0.1` there: with the service's name, this command refuses MariaDB's own certificate. Write `retries: 60`: in our run its first start took 44 seconds, and after a kill it took 8 seconds to 2 minutes to answer again.
-- MySQL 8.0: `mysql:8.0-debian` with `command: [--datadir=/var/lib/mysql/data]`, because MySQL wants an empty folder. The volume is at `/var/lib/mysql`, `tmpfs` is as for MariaDB, and `test` is `[CMD, mysqladmin, ping, -h, db]` with `retries: 60`, because the first start can take a minute.
+- PostgreSQL 18: as `db` of the shop. In the `-alpine` image, `pg_isready` is at `/usr/local/bin/pg_isready`. PostgreSQL 19: the same, with `19` in the path of `pg_isready`.
+- PostgreSQL 14 to 17: as `db`, with your version in that path, the volume at `/var/lib/postgresql/data`, and `PGDATA: /var/lib/postgresql/data/pgdata` under `environment`.
+- Redis 7: as `cache` of the shop. Redis 8 had a volume at `/data` and `command: [redis-server, --appendonly, "yes", --appendfsync, always]`, and so it kept its data when it was killed. `test` is `[CMD, /usr/local/bin/redis-cli, ping]`.
+- nginx 1.31: `tmpfs` is `["/var/cache/nginx:size=64m", "/run:size=1m"]`, and `test` is `[CMD, /usr/bin/curl, -fsS, -o, /dev/null, "http://127.0.0.1:80/"]`.
+- MariaDB 11.8: the volume is at `/var/lib/mysql`, `tmpfs` is `["/run/mysqld:size=1m", "/tmp:size=64m"]`, and `test` is `[CMD, /usr/bin/mariadb-admin, -h, 127.0.0.1, ping]`. Keep `127.0.0.1` there: with the service's name, this command refuses MariaDB's own certificate. Write `retries: 60`: in our run its first start took 44 seconds, and after a kill it took 8 seconds to 2 minutes to answer again.
+- MySQL 8.0: `mysql:8.0-debian` with `command: [--datadir=/var/lib/mysql/data]`, because MySQL wants an empty folder. The volume is at `/var/lib/mysql`, `tmpfs` is as for MariaDB, and `test` is `[CMD, /usr/bin/mysqladmin, ping, -h, db]` with `retries: 60`, because the first start can take a minute.
 
 Keep the `-h db`: without it, the database can answer while it still creates its data. No version in the compose file? `docker run --rm postgres --version` prints it.
 
