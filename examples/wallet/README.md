@@ -8,7 +8,7 @@ The example of the skill [wio](../../plugins/wio/skills/wio/SKILL.md), as files.
 | `compose.yaml`, `faults.yaml` | how the wallet is built and starts, and the fault: it is killed and starts again |
 | everything else | the model |
 
-It needs the command `wio` (`npm install -g @workersio/cli`) and [uv](https://docs.astral.sh/uv/). Go into this folder
+It needs the command `wio` (`npm install -g @workersio/cli@latest`) and [uv](https://docs.astral.sh/uv/). Go into this folder
 and run `wio lint`. It prints:
 
 ```
@@ -27,4 +27,4 @@ wio run start wallet --branch main --limit 5m -p OWNER/NAME
 
 The build takes the wallet from this repository, not from your copy. To run a wallet that you have changed, let `context` in
 `compose.yaml` name your own repository. How a product is built, started and broken stands in the
-[docs](https://workers.io/docs/sdk/compose-file).
+[docs](https://workers.io/docs/compose-file).
