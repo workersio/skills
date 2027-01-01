@@ -202,7 +202,7 @@ What `wio lint` can't see:
 1. **`build`** of your own service names your repository: `context: https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. A path such as `.` builds what lies in the model folder, and no commit. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and your project has to be allowed to read it. Refused? Ask us to add it. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Put a `Dockerfile` with the one line `FROM IMAGE` in your repository, because a run tests a commit.
 2. **`healthcheck`,** for the app and each database. Without one, a container counts as ready when it starts.
 3. **A new volume isn't empty in a run:** it holds `lost+found` and a small file of ours, and none of the files that the image has there. A database that wants an empty folder gets one inside the volume, as `PGDATA` for PostgreSQL 17 below. Your app needs the files of the image there, as in `/app/node_modules`? Take the volume out. It writes there too? Keep a second copy in another folder of the image, and copy from there in `command`, before the app starts.
-4. **What stays after a kill:** a volume, and what the container wrote to the files of its image. `tmpfs` doesn't.
+4. **After a kill,** a volume still holds its files, and so does the container what it wrote to the files of its image. `tmpfs` is empty.
 5. **`read_only: true`** is yours to choose. With it, each `VOLUME` of the image needs a place in `volumes` or `tmpfs`, with exactly the same path: `docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them.
 6. **The memory** of the virtual machine, for all containers together, is 2048 MiB. More: `x-workers: { memory_mib: 4096 }` at the end, up to 32768.
 
@@ -210,7 +210,7 @@ What `wio lint` can't see:
 
 | Also in your file | What to do |
 |---|---|
-| `env_file` | keep it, with a file in the model folder that is not named `.env`, such as `app.env`. `.env` never leaves your machine |
+| `env_file` | keep it, with a file in the model folder whose name doesn't begin with `.env`, such as `app.env`: a `.env` never leaves your machine |
 | `secrets`, `configs`, `${NAME}` | the value, as above, under `environment`. The app reads a file? Lay one beside `compose.yaml`, and mount it: `./app.toml:/etc/app.toml:ro` |
 | `profiles` | take the line out, or the whole service: in a model it names setups |
 | an `image` that is private, or from a registry that `wio lint` refuses | build it under `build`: from its repository, or from a `Dockerfile` with the one line `FROM IMAGE` in yours |
