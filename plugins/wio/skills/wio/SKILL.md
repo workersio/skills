@@ -47,7 +47,7 @@ def deposit(self, account: Account, amount: Amount) -> requests.Response:
     return self.post("/deposit", json={"account": account, "amount": amount})
 ```
 
-`client/client.py` takes the class in, or no run makes the call: `class Wallet(requests.Session, Accounts)`. Nothing warns you, `wio lint` neither. How often did a run make the call? `wio run log RUN --all-branches --steps --kind actionStart | grep -cw deposit`: `0` means never.
+`client/client.py` takes the class in, or no run makes the call: `class Wallet(requests.Session, Accounts)`. Nothing warns you, `wio lint` neither. How often did a run make the call? `wio run log RUN --all-branches --steps --kind flowStart | grep -cw deposit`: `0` means never.
 
 At each HTTP request that a call sends with `http.client`, `requests` or `httpx`, the run can stop it and let another call or a fault in. Two cases need a mark of yours, `point("before_commit")` from `wio`: a step that isn't HTTP, and a thread that the call starts itself.
 
