@@ -280,7 +280,7 @@ All keys of the two files: search https://workers.io/docs/llms-full.txt for `# c
 Good: `Clean`, and the counts grew by what you added.
 
 **2. Start:** `wio run start wallet --branch main --limit 15m`
-`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to the one that is your project's own, and if none is, to the first in the file. `--ref NAME=BRANCH` names another's, by its name in small letters, else the branch in `compose.yaml` counts. Does Workers keep your model in a model repository? Then how your product is built and what starts comes from that repository's main branch.
+`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to the one that is your project's own, and if none is, to the first in the file. `--ref NAME=BRANCH` names another's, by its name in small letters, else the branch in `compose.yaml` counts. Does Workers keep your model in a model repository? What you change in your folder counts without a merge there, also how your product is built.
 Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit, the start of your product does.
 
 **3. Follow:** `wio run log RUN --follow`
@@ -315,7 +315,7 @@ F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused,
 F1 and F2 broke at the same step: one cause, two checks. The other way round, two lines of one check in almost the same words can have two causes, one in the product and one in the check. Read the calls of both.
 
 **7. What led to one:** `wio replay show RUN F3`
-It plays nothing. It prints the path on which the search found the failure: calls, answers and faults. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. The value that came of it, and what a resource read, can't be looked up after the run. Read the check's line. Let `expect` say both sides, as in part 2: a new run then shows them.
+It plays nothing. It prints the path on which the search found the failure: calls, answers and faults. For a line that you don't understand, search https://workers.io/docs/llms-full.txt for `Words in the log`. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. The value that came of it, and what a resource read, can't be looked up after the run. Read the check's line. Let `expect` say both sides, as in part 2: a new run then shows them.
 The line says only what the check knows. The cause can be another call for the same account, later than the one it names. So compare two more paths:
 - The shortest that fails the same way: step 8 plays it. What it doesn't have isn't the cause.
 - One that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
