@@ -34,3 +34,8 @@ jobs:
         run: |
           source .venv/bin/activate
           python tools/check_example.py
+      - name: Lint examples/shop
+        run: |
+          source .venv/bin/activate
+          cd examples/shop
+          wio lint

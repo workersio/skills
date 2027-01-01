@@ -2,6 +2,13 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.1.0
+
+- The skill says where each line of a compose file goes in `build.toml` and `services.toml`, and what is different there.
+- `examples/shop` is a product with a compose file, and its two files for a run.
+- It says where a run can stop a call, which files change for a new flow, check or setup, and that nothing warns about a
+  flow whose class the client doesn't take in.
+
 ## 1.0.0
 
 - The skill `wio` is written anew, as one file for work on a Workers model: the words, how to build or change a model,

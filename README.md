@@ -55,6 +55,9 @@ cd skills/examples/wallet
 wio lint
 ```
 
+[examples/shop](examples/shop) starts from a compose file: an app, PostgreSQL and Redis, and the two files that start the
+same three in a run.
+
 ## Change it
 
 Open a pull request. The skill stays one file and says only what holds today. The rest stands in

@@ -1,0 +1,24 @@
+services:
+  app:
+    build: ./app
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://postgres:secret@db:5432/postgres
+      REDIS_URL: redis://cache:6379
+    depends_on:
+      db: { condition: service_healthy }
+      cache: { condition: service_started }
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: secret
+    volumes: ["orders:/var/lib/postgresql/data"]
+    healthcheck:
+      test: pg_isready -U postgres
+
+  cache:
+    image: redis:7
+
+volumes:
+  orders:
