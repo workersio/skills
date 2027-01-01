@@ -78,6 +78,8 @@ def accounts(wallet) -> list[dict]:
     return answer.json()
 ```
 
+An error raises here: an empty list would say that every account is gone.
+
 **A check:**
 
 ```python
@@ -190,51 +192,61 @@ kind = "process_killed"
 part = "api"
 ```
 
-Four names must each stay the same wherever they stand:
+Five names must each stay the same wherever they stand:
 - the setup, `wallet`: the function and `[setup.wallet]`
 - the source, `wallet`: in `needs`, `build:wallet/api` and `wallet/py`
 - the image, `api`: in `images`, `keep-image` and `build:wallet/api`
 - the container, `api`: also the part, and the target in `fault_targets`
+- the client, `wallet`: the key after `yield`, and the parameter of each function in `resources/`
 
-**Your product has a compose file?** Workers doesn't read it. Write its lines into the two files:
+**Your product has a compose file?** Workers doesn't read it. Start from [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop), a whole model, with PostgreSQL and Redis:
+
+```bash
+git clone --depth 1 https://github.com/workersio/skills
+cp -r skills/examples/shop shop-model
+cd shop-model
+wio lint
+```
+
+Good: `Clean`. That speaks of the Python files only: no command checks the two files in `.workers/` without a run. `compose.yaml`, `app/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Then put the product in its place, with the lines of its compose file in the two files in `.workers/`:
 
 | In compose | Here |
 |---|---|
-| `build` | `build` and `images` in `build.toml`, then `image = "build:SOURCE/NAME"` |
+| `build` | `build`, which runs in the root of the repository, and `images` in `build.toml`, then `image = "build:SOURCE/NAME"`. With a `target`: `docker build --target NAME …`, and take the stage that you ship. A development stage often downloads or compiles when it starts, and a run has no internet |
 | `image: postgres:17` | `image = "docker.io/library/postgres@sha256:…"`: registry and digest, no tag. `docker pull postgres:17` prints the digest |
 | `command` | `args`, a list of words. A line of shell: `["/bin/sh", "-c", "…"]` |
 | `entrypoint`, `user` | no field: they come from the image, so set them in your `Dockerfile` |
 | `environment`, `env_file` | `env`, with addresses in place of names, and the value itself in place of `${NAME}` |
 | `working_dir` | `directory` |
 | `ports` | no field: every port of a container is open at its address |
-| `volumes` with a name | one disk for each in `[disks]`, and `disk` in the container |
+| `volumes` with a name | one disk for each in `[disks]`, with its size in MiB, and `disk` in the container. 512 is enough to start: an empty PostgreSQL takes 40, MariaDB 165, MySQL 210 |
 | `volumes` with a path of your machine | no field: copy the files into the image, in your `Dockerfile` |
 | `tmpfs` | `memory`, with a size in MiB |
 | `cap_add` | `capabilities` |
 | `depends_on` | the order of the containers: each one waits until the one before it is ready |
-| `healthcheck` | `ready`, with the full path of its program and no shell |
+| `healthcheck` | `ready`, a list of words as in `args`, and the first one is a full path |
 | `restart` | `restarts`, a number |
-| `networks` | `network = "bridge"` in every container |
-| others, such as `container_name` or `expose` | no field: leave them out |
+| others, such as `networks`, `container_name` or `expose` | no field: leave them out |
+| a service that neither the model nor the product calls: a proxy, a front end, an admin page | leave it out |
 
 A container that does one job and ends, such as a migration, stops the run. Put its command before that of your app: `args = ["/bin/sh", "-c", "migrate && exec serve"]`.
 
 Four things are different from compose:
 
-1. **Containers have addresses, not names.** The first one has `10.77.0.2`, the next one `10.77.0.3`, and so on: `db:5432` becomes `10.77.0.2:5432`. `localhost` is a name too: write `127.0.0.1`. Does a name stand in your code? Read it from a variable first. Added, removed or moved a container? Correct the addresses in `env`, `ready`, `[part.NAME]` and the setup.
+1. **Containers have addresses, not names.** With `network = "bridge"` in each, the first one has `10.77.0.2`, the next one `10.77.0.3`, and so on: `db:5432` becomes `10.77.0.2:5432`. `localhost` is a name too: write `127.0.0.1`. Does a name stand in your code? Read it from a variable first. Added, removed or moved a container? Correct the addresses in `env`, `ready`, `[part.NAME]` and the setup.
 2. **The files of an image are read-only.** Each folder that the program writes to needs a `disk` or a `memory`. A `disk` keeps its files when the run kills the container, `memory` doesn't. A `disk` isn't empty: it holds `lost+found`. A database that refuses it needs a folder inside, as `PGDATA` in `db`.
 3. **A `VOLUME` of an image** needs a `disk` or a `memory` with exactly the same path.
 4. **A container has no rights,** even if its program runs as root. List what it needs in `capabilities`. For an image that changes the owner of a folder and then its own user, the five of `db` in the shop are usually enough. A port below 1024, such as 80, needs `CAP_NET_BIND_SERVICE`.
 
 **Your image has a `USER` line?** Then its program doesn't run as root, and rights don't help it. It can write to a `disk` and listen on ports from 1024. For a folder in `memory`, make the folder in your `Dockerfile` with `chmod 1777`.
 
-The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop). Official images, each started, killed and started again with Docker on a machine of ours, with read-only files and only the rights named here. Only PostgreSQL 17 and Redis 7 also ran in runs:
+Official images, beside the blocks `db` and `cache` of the shop. Each was started, killed and started again with Docker on a machine of ours, with read-only files and only the rights named here. Only PostgreSQL 17 and Redis 7 also ran in runs:
 
 - PostgreSQL 14 to 17: as `db`, with your digest, and your version in the path of `ready`. In an `-alpine` image the path is `/usr/local/bin/pg_isready`. No version in the compose file? `docker run --rm postgres --version` prints it.
-- PostgreSQL 18 and 19: the same, but with the `disk` at `/var/lib/postgresql`.
+- PostgreSQL 18 and 19: the same, but with the `disk` at `/var/lib/postgresql`. `PGDATA` stays as it is.
 - Redis 7: as `cache`. With `/data` on a `disk` it needs the five rights of `db`. Redis 8: as `cache`, but without `capabilities`.
 - MariaDB 11.8: a `disk` at `/var/lib/mysql`, `memory = { "/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mariadb-admin", "-h", "127.0.0.1", "ping"]`.
-- MySQL 8: a `disk` at `/var/lib/mysql`, `args = ["--datadir=/var/lib/mysql/data"]`, `memory = { "/var/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mysqladmin", "-h", "127.0.0.1", "ping"]`.
+- MySQL 8 and 9: a `disk` at `/var/lib/mysql`, `args = ["--datadir=/var/lib/mysql/data"]`, `memory = { "/var/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mysqladmin", "-h", "127.0.0.1", "ping"]`.
 - nginx: `memory = { "/var/cache/nginx" = 64, "/run" = 1 }`, the three rights of `cache` and `CAP_NET_BIND_SERVICE`, `ready = ["/usr/bin/curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:80/"]`.
 
 **Any other image:** this starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`:
@@ -258,11 +270,11 @@ docker run --rm --read-only --cap-drop ALL \
 | `The run could not be started because of a fault on our side; we tried …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image in `build.toml` |
 | `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `ready` never succeeded. The run has no log, so go through the four points above for each container, then try its image as above |
 
-**A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`.
+**A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`. For a product that confirms nothing, it is the smallest honest check.
 
 `wio lint` doesn't read these two files. All fields: [Build and services](https://workers.io/docs/sdk/build-and-services). The page doesn't open for you? Search https://workers.io/docs/llms-full.txt for `services.toml`.
 
-**The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `.workers/`, and `pyproject.toml`, with the dependency `workersio`. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
+**The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `.workers/`, and `pyproject.toml`, with the dependency `workersio`. A package of pip's that your client imports stands in four files: `dependencies` in `pyproject.toml`, `imports = ["httpx"]` in `shape.toml` (not for `requests`), `packages` in `build.toml`, and `[[file]]` with `python_path` in `services.toml`, as in the wallet. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
 
 | New | Always | In some cases |
 |---|---|---|
@@ -278,7 +290,7 @@ docker run --rm --read-only --cap-drop ALL \
 Good: `Clean`, and the counts grew by what you added.
 
 **2. Start:** `wio run start wallet --branch main --limit 15m`
-`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, committed or not. Does Workers keep your model in a model repository? Then how your product is built (`build.toml` and its scripts, in `.workers`) comes from that repository's main branch.
+`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository in `repo`, so yours can be `master`. Several sources? It goes to the first one from the repository of your project. `--ref SOURCE=BRANCH` names another's, else `ref` in `build.toml` does, else it is `main`. Does Workers keep your model in a model repository? Then how your product is built (`build.toml` and its scripts, in `.workers`) comes from that repository's main branch.
 Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit, the start of your product does.
 
 **3. Follow:** `wio run log RUN --follow`
