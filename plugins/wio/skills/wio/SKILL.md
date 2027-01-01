@@ -368,13 +368,17 @@ F2 is the product: bob had 0, asked for 1, and got it. F4 is the check: another 
 
 **10. You mended the model? Start a new run.** A replay takes the model of the failed run, not your folder. Look for two things: the false alarm is gone, and a real failure still shows.
 
-**11. Look closer with a narrow run:**
+**11. Look closer with a narrow run:** you changed one part, chase one failure, or ask whether it needs a fault.
 
 ```
 wio run start wallet --branch main --limit 15m --resources accounts --faults process_killed
 ```
 
-`--faults none` breaks nothing. `--option NAME=VALUE` changes one option of the setup. A wrong name starts no run, and the answer lists the right ones.
+- **`--resources`:** the one that the check of your promise takes. It compares two? Name both: `--resources orders,answers`. An action that takes no row of a named resource and changes none is called much less, perhaps never. You need it? Name the resource behind its input too, the one after `ref=`, and count its calls after the run, as in part 2.
+- **`--faults`:** one that can break this promise. `KIND` hits each of its targets, `KIND@TARGET` only that one, and a link stands in quotes: `'network_partitioned@app>db'`. `none` tells whether the failure needs a fault. Calls still run side by side.
+- **`--option NAME=VALUE`** changes one option of the setup.
+
+A wrong name starts no run, and the answer lists the right ones. A pass counts only for what was on: `wio run view RUN` has it under `Resources:` and `Faults:`. Look at `Not judged` and at the faults in `Totals:` (step 4), then start a wide run.
 
 ## 4. File a bug and check a fix
 
@@ -447,7 +451,7 @@ Was it no bug? Mend the check first, then `wio issue close BUG-14 --reason notAB
 2. One check judges one promise, and never takes the right answer from the one it judges. It skips what it can't know.
 3. Choose inputs by kind, at and around each limit, never for one known bug.
 4. Read every failure, not only the first, and look at the answers. If every call was refused, the checks behind them prove nothing.
-5. A fault counts only where the log shows it, and only if something was judged after it. After a narrow run, say what was off, and start a wide one too.
+5. A fault counts only where the log shows it, and only if something was judged after it. After a narrow run, say what was off.
 6. No two runs are equal, each draws anew. Compare several of one setup, by steps and not by minutes.
 7. Write what was seen, not a guessed cause. Claim no more than the run or the script shows, and quote the promise.
 8. Never play it against a live service, and put no password or key into the text.
