@@ -2,6 +2,12 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.3.3
+
+- A model that Workers keeps in a model repository: what you change in your folder now counts in a run, also how your
+  product is built.
+- The skill names the place in the docs that explains the words of a run's log.
+
 ## 1.3.2
 
 - Reading a failed run begins with its setup and its options. To find out who is wrong, ask first whether a
