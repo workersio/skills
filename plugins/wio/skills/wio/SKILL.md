@@ -5,9 +5,9 @@ description: Load before you write or change a Workers model of a product (the f
 
 # Work on a Workers model
 
-A model is a folder of Python that says what your product promises and how that is tested, never which bugs it has. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet). The runs and the bug in parts 3 and 4 are made up: that wallet doesn't have it.
+A model is a folder of Python that says what your product promises and how that is tested, never which bugs it has. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet). The run in parts 3 and 4 is of a wallet with a bug, which that one doesn't have.
 
-`RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`. Everything here needs `wio` 0.28.7 or newer: see `wio --version`.
+`RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Type the commands in a clone of your product's repository, or add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`. Everything here needs `wio` 0.28.11 or newer: see `wio --version`.
 
 ## 1. The words
 
@@ -195,7 +195,7 @@ cd shop-model
 wio lint
 ```
 
-Good: `Clean`, and at the end a line with what starts. A line between them is a note, and no mistake. No line with what starts? The file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Copy the file itself: a symbolic link doesn't reach the run. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
+Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? Then the line after `Clean` names the mistake. Nothing there? The file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Copy the file itself: a symbolic link doesn't reach the run. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
 
 1. **`build`** stands in your own service. It is a table, and its `context` names your repository: `https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and your project has to be allowed to read it. Refused? Ask us to add it. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Put a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, because a run tests a commit.
 2. **Each public image** has its digest after the tag: `postgres:18@sha256:…`. `docker pull postgres:18` prints it.
@@ -223,6 +223,7 @@ Some of these go into your `Dockerfile`. You can't change the one in your reposi
 | `container_name` | take it out: in a run it replaces the name of the service |
 | `volumes` with a path of your machine | copy the files into the image, in your `Dockerfile` |
 | `volumes` at a folder that has files in the image | a new volume in a run hides these files. The app only reads them, as in `/app/node_modules`? Take the volume out. It writes there too? Keep a second copy in another folder of the image, and copy from there in `command`, before the app starts |
+| `name` at a volume | take it out: the trial below would use your own volume, and delete it. `-p` doesn't change such a name |
 | a volume over 512 MiB | under `volumes`: `orders: { x-workers: { size_mib: 2048 } }` |
 | `cap_add`, `privileged` | a run gives `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `KILL`, `NET_BIND_SERVICE`, `SETGID` and `SETUID`, all of them to a container without `cap_drop` and `cap_add`. Take each other right out |
 | `restart: always`, `networks`, and each other key that `wio lint` names | take it out. All services reach each other by name, and after a fault a run always starts the container again |
@@ -248,7 +249,7 @@ Keep the `-h db`: without it, the database can answer while it still creates its
 
 **Any other image:** take its Debian, Ubuntu or Alpine build. Has it none? Build the image yourself on one of the three.
 
-**Try it on your machine** before the first run, in the model folder, once `wio lint` says `Clean`. On a Mac with an Apple chip, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the command, because a run takes the images for that platform:
+**Try it on your machine** before the first run, in the model folder, once `wio lint` ends with the line of what starts. On a Mac with an Apple chip, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the command, because a run takes the images for that platform:
 
 ```bash
 docker compose -p model-trial up --build --wait

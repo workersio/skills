@@ -7,6 +7,8 @@ All notable changes to `@workersio/skills` are tracked here.
 - The sample of `wio run failures` is as `wio` 0.28.11 prints it, with `MET` and `PLAYED AGAIN`.
 - `wio replay show` names a shorter path with the same failure.
 - An address in the model names a service, never a real host.
+- A volume with a `name` of its own stays out of the trial on your machine.
+- It needs `wio` 0.28.11 or newer, and says so.
 
 ## 1.3.7
 
