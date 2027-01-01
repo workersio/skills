@@ -264,7 +264,7 @@ All keys of the two files: search https://workers.io/docs/llms-full.txt for `# C
 
 **The folder:** `promises.py`, `domains.py`, `actions/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (only its name, or name and version without a space: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `action` and `Action` from `wio`, your own as `from ..domains import Amount`.
 
-**An older model** has `flows/`, `@flow`, `Flow` and `call.flow` for the same thing, and runs as before. Keep its word in what you add: a model that mixes the two is refused. To change it, run `uv lock --upgrade-package workersio` in its folder, then rename all of them at once, also `history.actions` to `history.events` and `call.action_span` to `call.event_span`.
+**An older model** has `flows/`, `@flow`, `Flow` and `call.flow` for the same thing, and runs as before. Keep its word in what you add: a model that mixes the two is refused. To change it, name the library `workersio` in `pyproject.toml`, without a version (an older line begins with `wio @ git+`), and run `uv lock --upgrade-package workersio` in its folder. Then rename all of them at once, also in the imports, and `history.actions` to `history.events` and `call.action_span` to `call.event_span`.
 
 | New | Always | In some cases |
 |---|---|---|
