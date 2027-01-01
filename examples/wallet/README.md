@@ -13,6 +13,7 @@ and run `wio lint`. It prints:
 
 ```
 Clean · 4 promises, 2 flows, 1 resource, 4 checks, 1 fault
+wallet: starts api; images: api; faults: 1
 ```
 
 Then change something and run it again. In `checks/accounts.py`, for example, let the first check name a promise that

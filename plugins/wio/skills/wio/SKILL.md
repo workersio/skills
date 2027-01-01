@@ -174,7 +174,7 @@ What a run may break stands in `faults.yaml`. It kills `api`, and starts it agai
   hits: [api]
 ```
 
-`wio lint` reads both as a run does, and names the line, the key and what to write instead. It doesn't compare these names, so look yourself:
+`wio lint` reads both as a run does, and names the line, the key and what to write instead. It compares `hits` with the services. Compare the other names yourself:
 - the service, `api`: in `compose.yaml`, under `hits`, in `fault_targets`, and in the address in the setup
 - the client, `wallet`: the key after `yield`, and the parameter of each function in `resources/`
 
@@ -187,7 +187,7 @@ cd shop-model
 wio lint
 ```
 
-Good: `Clean`, and then a line with what starts. No second line? Then your `wio` is older than this page: `npm install -g @workersio/cli@latest`. `app/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your `compose.yaml` in the place of the shop's. The names of the services, `environment`, `depends_on` and the named volumes stay. Change these:
+Good: `Clean`, and then a line with what starts. No second line? Then your `wio` is older than this page: `npm install -g @workersio/cli@latest`. `app/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your `compose.yaml` in the place of the shop's. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
 
 1. **`build`** is a table, and its `context` names your repository: `https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and is the repository that your project is connected to. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Put a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, because a run tests a commit.
 2. **Each public image** has its digest after the tag: `postgres:18@sha256:…`. `docker pull postgres:18` prints it.
@@ -204,10 +204,14 @@ Some of these go into your `Dockerfile`. You can't change the one in your reposi
 | `command` in one line | a list of words. A line of shell: `[/bin/sh, -c, "…"]` |
 | `entrypoint`, `user` | set them in your `Dockerfile` |
 | `env_file`, a variable without a value | the value under `environment` |
+| `secrets`, `configs` | a value for tests under `environment`. The app reads a file? Copy one into the image, in your `Dockerfile` |
+| `profiles` | take the line out, or the whole service: in a model it names setups |
+| `image` beside `build` | take `image` out |
+| `image` from a registry other than `docker.io`, `ghcr.io`, `public.ecr.aws` and `registry.k8s.io` | a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, and its folder under `build` |
 | `${NAME}` | the value itself. `${NAME:-value}` also works, but only in `environment`, `command` and `healthcheck` |
 | `container_name` | take it out: in a run it replaces the name of the service |
 | `volumes` with a path of your machine | copy the files into the image, in your `Dockerfile` |
-| `volumes` at a folder that has files in the image | a new volume in a run doesn't get these files: copy them in `command`, before the app starts |
+| `volumes` at a folder that has files in the image | a new volume in a run hides these files. The app only reads them, as in `/app/node_modules`? Take the volume out. It writes there too? Keep a second copy in another folder of the image, and copy from there in `command`, before the app starts |
 | a volume over 512 MiB | under `volumes`: `orders: { x-workers: { size_mib: 2048 } }` |
 | `cap_add`, `privileged` | a run gives `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `KILL`, `NET_BIND_SERVICE`, `SETGID` and `SETUID`, all of them to a container without `cap_drop` and `cap_add`. Take each other right out |
 | `restart: always`, `networks`, and each other key that `wio lint` names | take it out. All services reach each other by name, and after a fault a run always starts the container again |
@@ -235,7 +239,7 @@ docker compose kill db && docker compose up --wait
 docker compose down -v
 ```
 
-Good: everything starts, also after the kill, and what you wrote before it is still there. Else `docker compose logs`. `Read-only file system`: that folder needs a place. `Operation not permitted` or `Permission denied`: the folder belongs to another user, or your `cap_drop` takes away a right that the program needs. Docker builds what is on GitHub; for the copy on your machine or a private repository, write `build: { context: FOLDER }` for the app in `compose.override.yaml`. This isn't the run: docker gives each `VOLUME` a place by itself, gives a container more rights, and lets it reach the internet.
+Good: everything starts, also after the kill, and what you wrote before it is still there. Else `docker compose logs`. `Read-only file system`: that folder needs a place. `Operation not permitted` or `Permission denied`: the folder belongs to another user, or your `cap_drop` takes away a right that the program needs. Docker builds what is on GitHub; for the copy on your machine or a private repository, write `build: { context: FOLDER }` for the app in `compose.override.yaml`. This isn't the run: docker gives each `VOLUME` a place by itself, copies the files of the image into a new volume, gives a container more rights, and lets it reach the internet.
 
 **The run doesn't start?** `wio run view RUN` gives the reason:
 
