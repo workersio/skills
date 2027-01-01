@@ -219,7 +219,7 @@ Good: `Clean`. That speaks of the Python files only: no command checks the two f
 | `environment`, `env_file` | `env`, with addresses in place of names, and the value itself in place of `${NAME}` |
 | `working_dir` | `directory` |
 | `ports` | no field: every port of a container is open at its address |
-| `volumes` with a name | one disk for each in `[disks]`, with its size in MiB, and `disk` in the container. 512 is enough to start: an empty PostgreSQL takes 40, MariaDB 165, MySQL 210 |
+| `volumes` with a name | one disk for each in `[disks]`, with its size in MiB, and `disk` in the container. 512 is enough to start: an empty PostgreSQL takes 40 |
 | `volumes` with a path of your machine | no field: copy the files into the image, in your `Dockerfile` |
 | `tmpfs` | `memory`, with a size in MiB |
 | `cap_add` | `capabilities` |
@@ -246,19 +246,9 @@ These official images started in our runs:
 - PostgreSQL 18 and 19: as `db`, with your digest and your version in the path of `ready`, but with the `disk` at `/var/lib/postgresql`. `PGDATA` stays as it is. For 19, our runs also gave the right `CAP_KILL`.
 - Redis 7: as `cache` of the shop.
 
-In an `-alpine` image of PostgreSQL the path is `/usr/local/bin/pg_isready`. Of the `-alpine` images, only the one of PostgreSQL 18 started in our runs. No version in the compose file? `docker run --rm postgres --version` prints it.
+The `-alpine` image of PostgreSQL 18 started in our runs too. In an `-alpine` image of PostgreSQL the path is `/usr/local/bin/pg_isready`. No version in the compose file? `docker run --rm postgres --version` prints it.
 
-Not tried in a run yet. Each was started, killed and started again, but only with Docker on a machine of ours, with read-only files and only the rights named here:
-
-- PostgreSQL 14 to 16: as `db`, with your digest, and your version in the path of `ready`.
-- Redis 7 with `/data` on a `disk`: as `cache`, but with the five rights of `db`. Redis 8: as `cache`, but without `capabilities`.
-- MariaDB 11.8: a `disk` at `/var/lib/mysql`, `memory = { "/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mariadb-admin", "-h", "127.0.0.1", "ping"]`.
-- MySQL 8.0, only as `mysql:8.0-debian`: a `disk` at `/var/lib/mysql`, `args = ["--datadir=/var/lib/mysql/data"]`, `memory = { "/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mysqladmin", "-h", "127.0.0.1", "ping"]`.
-- nginx: `memory = { "/var/cache/nginx" = 64, "/run" = 1 }`, the three rights of `cache` and `CAP_NET_BIND_SERVICE`, `ready = ["/usr/bin/curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:80/"]`.
-
-**These images don't start in a run yet:** `mysql:8.0`, `mysql:8.4` and `mysql:9`, and each image that is built on Oracle Linux or Amazon Linux, also one that you build yourself. With Docker they start, so the trial below doesn't show it.
-
-**Any other image:** this starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`. On a Mac with an Apple chip, add `--platform linux/amd64`: a run takes the image for that platform, and `mysql:8.0-debian` exists for no other.
+**Any other image:** take its Debian, Ubuntu or Alpine build. Has it none? Build the image yourself on one of the three, in `build.toml`. This starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`. On a Mac with an Apple chip, add `--platform linux/amd64`, because a run takes the image for that platform:
 
 ```bash
 docker run --rm --read-only --cap-drop ALL \
@@ -277,7 +267,7 @@ docker run --rm --read-only --cap-drop ALL \
 | `The model's run files cannot be used, so the run was not started: .workers/services.toml: …` | an error in the file, or a field that doesn't exist here, such as `restart`: correct what it names |
 | `The run could not be started because of a fault on our side, in how we build your product; …` | you get this also for a `VOLUME` without a place. Give it a `disk` or a `memory`. For Redis: `memory = { "/data" = 64 }` |
 | `The run could not be started because of a fault on our side; we tried …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image in `build.toml` |
-| `The run could not be started because of a fault on our side. Nothing is wrong with your branch. …` | you get this also for an image that doesn't start in a run yet, such as `mysql:9`: use another one, such as `mysql:8.0-debian`. No such image? Start the run again. If it fails in the same way, write to us in Slack |
+| `The run could not be started because of a fault on our side. Nothing is wrong with your branch. …` | the base of an image can lead to this too. Take the Debian, Ubuntu or Alpine build of each public image, by its digest, and build your own images on one of the three. Then start the run again. If it fails in the same way, write to us in Slack |
 | `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `ready` never succeeded. The run has no log, so go through the four points above for each container, then try its image as above |
 
 **A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`. For a product that confirms nothing, it is the smallest honest check.
@@ -344,7 +334,7 @@ It plays nothing. It prints the calls, answers and faults before the failure. `$
 | `The check did not fail in 3 plays on …` | 0 | It did not show again on this build. |
 | `Could not be played …` | 4 | You know nothing new. The next line says why. |
 
-Could not be played, or refused? A repository that was connected only lately may not be ready for it yet. Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
+Could not be played, or refused? Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
 
 **9. Who is wrong?** A mistake in the model comes back in every replay too. Read each call and answer, and ask in this order:
 1. The setup: did each part start, and stay up?
