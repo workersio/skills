@@ -330,7 +330,7 @@ F1 and F2 broke at the same step: one cause, two checks. The other way round, tw
 **7. What led to one:** `wio replay show RUN F4`
 It prints the path on which the search found the failure: calls, answers and faults. A call can be stopped halfway: `goes on from where it was stopped` stands further below, and its answer after that. For a line that you don't understand, search https://workers.io/docs/llms-full.txt for `Words in the log`. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. The value that came of it, and what a resource read, can't be looked up after the run. Read the check's line. Let `expect` say both sides, as in part 2: a new run then shows them.
 Always read what the product logged between the last good answer and the first wrong one, also when each answer was 200: `wio run log RUN --branch 354 --path --source api`.
-What did a fault do? Its line says only its kind and its target. For `disk_damaged`, `how` in `faults.yaml` says more. A fault that the model makes itself can write a line of its own: `--source fault` in place of `--source api`.
+What did a fault do? Its line says only its kind and its target. For `disk_damaged`, `how` in `faults.yaml` says more. A fault that the model makes itself: its function in `setups/` says what it does (`fire_fault`). Some models also log it, such as under `--source fault`.
 The check's line says only what the check knows. Find its words in the model: "no answer in 5 s" can be what a resource writes when its own time ran out, not what the product said. The cause can be another call for the same account, later than the one it names. So compare two more paths:
 - The shortest that fails the same way: `wio replay show` names it at its end, if it is another one. What it doesn't have isn't the cause.
 - One that went well from the same point. `wio run branches RUN | grep '#354 '` names the PARENT, #261; `grep '#261 '` finds #326, `ok`: `wio run log RUN --branch 326 --path`.
@@ -350,7 +350,7 @@ It plays the shortest path that the run found. `wio run log REPLAY --path`, with
 Could not be played, or refused? Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
 
 **9. Who is wrong?** A mistake in the model comes back in every replay too. Read each call and answer, and ask in this order:
-1. The input: can a real user send it, however rarely? Or do your own rules forbid it, or would somebody you trust have to do wrong? An input that can't come ends the matter, whatever the promise says.
+1. The input: can it come, however rarely? Not if a part before this one always stops it, or if somebody you trust would have to do wrong. Then it is no bug. But an input that a promise is about, such as a withdrawal that must be refused, counts as one that comes: go on with 2.
 2. The promise: do your docs say it, for this run's setup and options? A limit to a version, an engine or a mode can stand at the top of the page, far from the sentence that the check quotes. If it is `assumed`, or `questions.md` still asks it, get the answer first. Was the product built to do otherwise? Then its owner chooses: change the promise in the model, or change the product.
 3. Could a product without a bug have passed here? If not, it isn't the product: it's the promise, or 4 to 6.
 4. The setup: did each part start, and stay up?
@@ -358,7 +358,7 @@ Could not be played, or refused? Write a small script that does the same calls o
 6. The check: did it know enough? Did another call run beside this one, or change the same account on purpose, under another input's name, such as the `to` of a transfer? And does that explain what it saw?
 7. Else it is the product.
 
-Something is lost? Look whether it ever reached the part that the check blames. If an earlier part lost it, that is the bug, and the check needs a mend.
+Something is lost? Look whether it ever reached the part that the check blames. If an earlier part of your product lost it, that is the bug, and the check needs a mend.
 
 The check is right, but a number in its line is wrong? Mend the line, and take into the issue only numbers that the calls show.
 
