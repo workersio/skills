@@ -260,7 +260,7 @@ Good: everything starts, also after the kill, and what you wrote before it is st
 
 **A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`. For a product that confirms nothing, it is the smallest honest check.
 
-All keys of the two files: search https://workers.io/docs/llms-full.txt for `# Compose file`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place: search the same file for `# Build and services`.
+All keys of the two files: search https://workers.io/docs/llms-full.txt for `# compose.yaml`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place, and still runs with them. To change it, write the two new files and take both old ones out.
 
 **The folder:** `promises.py`, `domains.py`, `actions/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (only its name, or name and version without a space: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `action` and `Action` from `wio`, your own as `from ..domains import Amount`.
 

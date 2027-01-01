@@ -14,4 +14,4 @@ A small shop: an app, PostgreSQL and Redis. Docker Compose and Workers IO both s
 `compose.yaml` names the shop with the mistake, so that a first run finds a lost order. For the right shop, write
 `examples/shop/app` there. Then the same run finds nothing.
 
-[Start your product in a run](https://workers.io/docs/sdk/start-your-product) shows how to put your own product in its place.
+[Your product](https://workers.io/docs/sdk/your-product) shows how to put your own product in its place.

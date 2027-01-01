@@ -27,4 +27,4 @@ wio run start wallet --branch main --limit 5m -p OWNER/NAME
 
 The build takes the wallet from this repository, not from your copy. To run a wallet that you have changed, let `context` in
 `compose.yaml` name your own repository. How a product is built, started and broken stands in the
-[docs](https://workers.io/docs/sdk/compose-file).
+[docs](https://workers.io/docs/compose-file).
