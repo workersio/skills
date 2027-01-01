@@ -5,7 +5,7 @@ description: Load before you write or change a Workers model of a product (the f
 
 # Work on a Workers model
 
-A model is a folder of Python that says what your product promises. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet). The runs and the bug in parts 3 and 4 are made up: that wallet doesn't have it.
+A model is a folder of Python that says what your product promises and how that is tested, never which bugs it has. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet). The runs and the bug in parts 3 and 4 are made up: that wallet doesn't have it.
 
 `RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`.
 
@@ -285,9 +285,9 @@ Good: a line `Model:` with your folder, and the run's id. The build doesn't coun
 
 **3. Follow:** `wio run log RUN --follow`
 Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
-After a run that passed, `wio run log RUN` shows its last branch, and that one can end with `The step crashed`. Does `wio run branches RUN` have `crashed` with `0` under `FAILS` there? Then, as a rule, the run ended while this branch was still going.
 
 **4. The outcome:** `wio run view RUN`
+Read `Setup:` and each `Option:` first. A check can be right for one value of an option and wrong for another.
 
 | It says | It means |
 |---|---|
@@ -312,13 +312,18 @@ F2      yes        17 #17      537 -     accounts:overdraw_answers_409  asked fo
 F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused, but money moved
 ```
 
-F1 and F2 broke at the same step: one cause, two checks. One check can also fill several lines, for alice and for bob: compare the calls.
+F1 and F2 broke at the same step: one cause, two checks. The other way round, two lines of one check in the same words can have two causes, one in the product and one in the check. Read the calls of both.
 
 **7. What led to one:** `wio replay show RUN F3`
-It plays nothing. It prints the path on which the search found the failure: calls, answers and faults. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. Then compare a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
+It plays nothing. It prints the path on which the search found the failure: calls, answers and faults. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1.
+The line says only what the check knows. The cause can be another call for the same account, later than the one it names. So compare two more paths:
+- The shortest that fails the same way: step 8 plays it. What it doesn't have isn't the cause.
+- One that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
+
+To search in all calls: `wio run log RUN --all-branches --kind call > calls.txt`. With `--steps` it prints none.
 
 **8. Play it again,** once the run is over: `wio replay RUN F2`
-It plays the shortest path that the run found, so there can be fewer calls than in part 7. `wio run branches REPLAY`, with the replay's id, lists them.
+It plays the shortest path that the run found. `wio run branches REPLAY`, with the replay's id, lists them.
 
 | Answer | Exit code | It means |
 |---|---:|---|
@@ -329,11 +334,12 @@ It plays the shortest path that the run found, so there can be fewer calls than 
 Could not be played, or refused? Write a small script that does the same calls on a fresh start, and run it three times with new data. It ends with `SHOWN` when the bug is there, and with `HOLDS` when the product answers right.
 
 **9. Who is wrong?** A mistake in the model comes back in every replay too. Read each call and answer, and ask in this order:
-1. The setup: did each part start, and stay up?
-2. A stand-in for another service: does the real one answer like this?
-3. The check: did it know enough? Did another call run beside this one?
-4. The promise: do your docs say it? If it is `assumed`, decide first whether you promise it.
-5. The product, if a real user can meet it, however rarely. It is no bug if your own rules forbid the input, or if somebody you trust would have to do wrong.
+1. Could any answer have passed? If none could, it's the check.
+2. The setup: did each part start, and stay up?
+3. A stand-in for another service: does the real one answer like this?
+4. The check: did it know enough? Did another call run beside this one, or change the same account on purpose, under another input's name, such as `to`?
+5. The promise: do your docs say it? If it is `assumed`, decide first whether you promise it.
+6. The product, if a real user can meet it, however rarely. It is no bug if your own rules forbid the input, or if somebody you trust would have to do wrong.
 
 Let somebody who did not find it answer the same, from the run and not from your opinion.
 
