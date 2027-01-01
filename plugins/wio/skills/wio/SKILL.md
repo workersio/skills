@@ -230,8 +230,9 @@ These official images started in our runs:
 - Redis 8: with your digest and `SKIP_DROP_PRIVS: "1"` under `environment`. In our run it had a volume at `/data` and `command: [redis-server, --appendonly, "yes", --appendfsync, always]`, and so it kept its data when it was killed. `test` is `[CMD, /usr/local/bin/redis-cli, ping]`.
 - nginx 1.31: with your digest. `tmpfs` is `["/var/cache/nginx:size=64m", "/run:size=1m"]`, and `test` is `[CMD, /usr/bin/curl, -fsS, -o, /dev/null, "http://127.0.0.1:80/"]`.
 - MariaDB 11.8: with your digest. The volume is at `/var/lib/mysql`, `tmpfs` is `["/run/mysqld:size=1m", "/tmp:size=64m"]`, and `test` is `[CMD, /usr/bin/mariadb-admin, -h, 127.0.0.1, ping]`. Keep `127.0.0.1` there: with the service's name, this command refuses MariaDB's own certificate. Write `retries: 60`: in our run its first start took 44 seconds, and after a kill it took 8 seconds to 2 minutes to answer again.
+- MySQL 8.0: `mysql:8.0-debian` with your digest and `command: [--datadir=/var/lib/mysql/data]`, because MySQL wants an empty folder. The volume is at `/var/lib/mysql`, `tmpfs` is `["/run/mysqld:size=1m", "/tmp:size=64m"]`, and `test` is `[CMD, /usr/bin/mysqladmin, ping, -h, db]` with `retries: 60`, because the first start can take a minute.
 
-Keep the `-h db` of `pg_isready`: without it, PostgreSQL can answer while it still creates its data. No version in the compose file? `docker run --rm postgres --version` prints it.
+Keep the `-h db`: without it, the database can answer while it still creates its data. No version in the compose file? `docker run --rm postgres --version` prints it.
 
 **You ship another version?** A run tests the one in `compose.yaml`, so try your product with this one on your machine first.
 
