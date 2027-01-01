@@ -4,8 +4,7 @@ All notable changes to `@workersio/skills` are tracked here.
 
 ## 1.1.3
 
-- After a fix, a rare failure may need more plays before you trust that it is gone. The step that plays a failure on the
-  fix says so now, and why.
+- The step that plays a failure on the fix says what to do about a rare failure, and why.
 - The trial of an image on your machine names the platform that a Mac with an Apple chip needs.
 
 ## 1.1.2
