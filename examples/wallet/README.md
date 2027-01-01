@@ -8,7 +8,7 @@ The example of the skill [wio](../../plugins/wio/skills/wio/SKILL.md), as files.
 | `compose.yaml`, `faults.yaml` | how the wallet is built and starts, and the fault: it is killed and starts again |
 | everything else | the model |
 
-It needs the command `wio` (`npm install -g @workersio/cli`) and [uv](https://docs.astral.sh/uv/). Go into this folder
+It needs the command `wio` (`npm install -g @workersio/cli@latest`) and [uv](https://docs.astral.sh/uv/). Go into this folder
 and run `wio lint`. It prints:
 
 ```

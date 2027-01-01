@@ -38,7 +38,7 @@ codex plugin add wio@wio
 The skill uses the command `wio`:
 
 ```sh
-npm install -g @workersio/cli
+npm install -g @workersio/cli@latest
 wio login
 ```
 
