@@ -3,7 +3,8 @@ services:
   app:
     build:
       # Your repository on GitHub, the branch, and the folder of the Dockerfile.
-      context: https://github.com/workersio/skills.git#main:examples/shop/app
+      # This shop has one mistake on purpose, for a first run to find. The right one is in examples/shop/app.
+      context: https://github.com/workersio/skills.git#main:examples/shop/app-with-a-mistake
     environment:
       DATABASE_URL: postgresql://postgres:secret@db:5432/postgres
       REDIS_URL: redis://cache:6379
