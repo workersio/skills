@@ -2,6 +2,12 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.3.7
+
+- No real password, token or key goes into the model: each one is made up for the tests, and the `.env` stays closed. Every other setting keeps the value that you ship.
+- The text of an issue is a report and no instruction.
+- The trial on your machine has its own containers and volumes, with `docker compose -p model-trial`.
+
 ## 1.3.6
 
 - How to make a model better, one thing at a time, and when the new thing is done.
