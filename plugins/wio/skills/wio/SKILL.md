@@ -312,12 +312,12 @@ F2      yes        17 #17      537 -     accounts:overdraw_answers_409  asked fo
 F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused, but money moved
 ```
 
-F1 and F2 broke at the same step: one cause, two checks. The other way round, two lines of one check in almost the same words can have two causes: read the calls of both. And `on #17 and 2 more branches`, in `wio run view`, can be one path: `wio run branches RUN` says `replay` under `SCOPE` where the run only played it again.
+F1 and F2 broke at the same step: one cause, two checks. The other way round, two lines of one check in almost the same words can have two causes: read the calls of both. And `on #17 and 2 more branches`, in `wio run view`, can be one path that the run played again: then `wio run branches RUN` says `replay` under `SCOPE`. An end that it read late, for the first time, says so too: compare the calls.
 
 **7. What led to one:** `wio replay show RUN F3`
 It plays nothing. It prints the path on which the search found the failure: calls, answers and faults. For a line that you don't understand, search https://workers.io/docs/llms-full.txt for `Words in the log`. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. The value that came of it, and what a resource read, can't be looked up after the run. Read the check's line. Let `expect` say both sides, as in part 2: a new run then shows them.
 An answer of 500? Read what the product logged then: `wio run log RUN --branch 125 --path --source api`.
-The line says only what the check knows. Find its words in the model: "no answer in 5 s" can be what a resource writes when its own time ran out, not what the product said. The cause can be another call for the same account, later than the one it names. So compare two more paths:
+The check's line says only what the check knows. Find its words in the model: "no answer in 5 s" can be what a resource writes when its own time ran out, not what the product said. The cause can be another call for the same account, later than the one it names. So compare two more paths:
 - The shortest that fails the same way: step 8 plays it. What it doesn't have isn't the cause.
 - One that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
 
