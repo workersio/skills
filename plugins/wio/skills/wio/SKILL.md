@@ -225,8 +225,10 @@ These official images started in our runs:
 
 - PostgreSQL 18: as `db` of the shop, with your digest. In the `-alpine` image, `pg_isready` is at `/usr/local/bin/pg_isready`.
 - PostgreSQL 19: as `db`, with your digest, and `19` in the path of `pg_isready`.
-- PostgreSQL 17: as `db`, with your digest, and `17` in that path. The volume is at `/var/lib/postgresql/data`, and `environment` also has `PGDATA: /var/lib/postgresql/data/pgdata`.
+- PostgreSQL 14 to 17: as `db`, with your digest, and your version in that path. The volume is at `/var/lib/postgresql/data`, and `environment` also has `PGDATA: /var/lib/postgresql/data/pgdata`.
 - Redis 7: as `cache` of the shop.
+- Redis 8: with your digest and `SKIP_DROP_PRIVS: "1"` under `environment`. In our run it had a volume at `/data` and `command: [redis-server, --appendonly, "yes", --appendfsync, always]`, and so it kept its data when it was killed. `test` is `[CMD, /usr/local/bin/redis-cli, ping]`.
+- MariaDB 11.8: with your digest. The volume is at `/var/lib/mysql`, `tmpfs` is `["/run/mysqld:size=1m", "/tmp:size=64m"]`, and `test` is `[CMD, /usr/bin/mariadb-admin, -h, 127.0.0.1, ping]`. Keep `127.0.0.1` there: with the service's name, this command refuses MariaDB's own certificate. Write `retries: 60`: in our run its first start took 44 seconds, and after a kill it took 8 seconds to 2 minutes to answer again.
 
 Keep the `-h db` of `pg_isready`: without it, PostgreSQL can answer while it still creates its data. No version in the compose file? `docker run --rm postgres --version` prints it.
 
