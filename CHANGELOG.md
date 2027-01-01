@@ -2,6 +2,13 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.3.9
+
+- Who is wrong: an input that can't come ends the matter, and a loss can lie before the part that the check blames.
+- Read the product's own log at every failure, not only at a 500.
+- The outcome of a run comes first without the titles of its issues.
+- A model's open questions stand in `questions.md`.
+
 ## 1.3.8
 
 - The sample of `wio run failures` is as `wio` 0.28.11 prints it, with `MET` and `PLAYED AGAIN`.
