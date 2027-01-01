@@ -63,16 +63,16 @@ At each HTTP request that a call sends with `http.client`, `requests` or `httpx`
 
 ```python
 # domains.py
-Amount = Annotated[int, domain("amount", doc="cents", legal=[1, 50, 500], edges=[0])]
+Amount = Annotated[int, domain("amount", doc="cents", legal=[50, 500], edges=[1], invalid=[0])]
 Account = Annotated[str, domain("account", ref=accounts, take="key", invalid=["nobody"])]
 
 # A withdrawal is drawn around the balance of an account: at it, below it, and above it.
 Balance = Annotated[int, domain("balance", ref=accounts, take="balance")]
-Gap = Annotated[int, domain("gap", doc="cents above the balance", legal=[-50, -1, 0], edges=[1, 50])]
+Gap = Annotated[int, domain("gap", doc="cents above the balance", legal=[-50, -1, 0, 1, 50])]
 Withdrawal = Annotated[int, domain("withdrawal", of=[Balance, Gap], make=lambda balance, gap: balance + gap)]
 ```
 
-`edges` lie at and past a limit. `ref` takes an existing row: an action or setup creates some. A value that may not repeat, such as a free title: `legal=lambda rng: f"title-{rng.getrandbits(64):x}"`, because a run makes thousands of calls. `make` builds a value from others, where the limit moves.
+`edges` holds the first and the last value that your product accepts, `invalid` what it always refuses. `ref` takes an existing row: an action or setup creates some. A value that may not repeat, such as a free title: `legal=lambda rng: f"title-{rng.getrandbits(64):x}"`, because a run makes thousands of calls. `make` builds a value from others, where the limit moves: there, `legal` holds values on both sides of it.
 
 **A resource:**
 
@@ -150,7 +150,7 @@ def wallet():
 
 The function takes no argument, unless something must be there from the start, such as three replicas. Then it is an option with a default, `def wallet(replicas: int = 3)`, which the function uses or `compose.yaml` hands on: `REPLICAS: "${replicas:-3}"` under `environment`. What an operator does while it runs, such as a restart with another setting, is an action, and the setting is its input. Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
 
-**A model with a fault needs a check with `at="end"`.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check without an `Action`. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
+**Each setup with a fault needs a check with `at="end"` that it switches on.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check without an `Action`. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
 
 **How your product is built and started** stands in `compose.yaml`. Docker Compose reads the same file, so your own machine starts the same containers:
 
@@ -195,7 +195,7 @@ cd shop-model
 wio lint
 ```
 
-Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? Then the last line names the mistake. Only `Clean`? The file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Copy the file itself: a symbolic link doesn't reach the run. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
+Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? After `The Python files are clean`, the last line names the mistake. After `Clean`, look at two names: the file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Copy the file itself: a symbolic link doesn't reach the run. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
 
 1. **`build`** stands in your own service. It is a table, and its `context` names your repository: `https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and your project has to be allowed to read it. Refused? Ask us to add it. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Put a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, because a run tests a commit.
 2. **Each public image** has its digest after the tag: `postgres:18@sha256:…`. `docker pull postgres:18` prints it.
@@ -353,7 +353,7 @@ Could not be played, or refused? Write a small script that does the same calls o
 
 **9. Who is wrong?** A mistake in the model comes back in every replay too. Read each call and answer, and ask in this order:
 1. The input: can it come, however rarely? Not if a part before this one always stops it, or if somebody you trust would have to do wrong. Then it is no bug. But an input that a promise is about, such as a withdrawal that must be refused, counts as one that comes: go on with 2.
-2. The promise: do your docs say it, for this run's setup and options? A limit to a version, an engine or a mode can stand at the top of the page, far from the sentence that the check quotes. If it is `assumed`, or `questions.md` still asks it, get the answer first. Was the product built to do otherwise? Then its owner chooses: change the promise in the model, or change the product.
+2. The promise: do your docs say it, for this run's setup and options? A limit to a version, an engine or a mode can stand at the top of the page, far from the sentence that the check quotes. If it is `assumed`, or `questions.md` still asks it, get the answer first. Lost data, lost money, a crash, or data shown to the wrong person is a bug also without a sentence in your docs. Was the product built to do otherwise? Then its owner chooses: change the promise in the model, or change the product.
 3. Could a product without a bug have passed here? If not, it isn't the product: it's the promise, or 4 to 6.
 4. The setup: did each part start, and stay up?
 5. A stand-in for another service: does the real one answer like this?
@@ -420,9 +420,9 @@ The docs say: "409 when the balance is too low" (P-WD-1).
 | `medium` | 1 cent to $1 a day is gone for good, or it is slow. |
 | `low` | Less than 1 cent a day, or nothing: it only looks wrong, or annoys. |
 
-Count what one user can lose in a day. If the loss is yours and not the user's, count your whole day. Your team may set other amounts.
+Lost or wrong data needs no amount, and a wrong answer counts as wrong data. For money, count what one user can lose in a day. If the loss is yours and not the user's, count your whole day. Your team may set other amounts.
 
-Then go one level down if the loss heals by itself or on a retry, and one more if only a forced kill brings it. The example is `critical`: the stored balance is wrong, and a plain call does it.
+Then go one level down if the harm heals by itself, on a retry, or with help from support and without a loss, and one more if only a forced kill brings it. A rare bug keeps its level. The example is `critical`: the stored balance is wrong, and a plain call does it.
 
 **16. File it:**
 
