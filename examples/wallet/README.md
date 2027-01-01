@@ -12,7 +12,7 @@ It needs the command `wio` (`npm install -g @workersio/cli`) and [uv](https://do
 and run `wio lint`. It prints:
 
 ```
-Clean · 4 promises, 2 flows, 1 resource, 4 checks, 1 fault
+Clean · 4 promises, 2 actions, 1 resource, 4 checks, 1 fault
 wallet: starts api; images: api; faults: 1
 ```
 

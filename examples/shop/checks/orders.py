@@ -1,15 +1,15 @@
-from wio import Flow, History, Resource, check, expect, skip_unless
+from wio import Action, History, Resource, check, expect, skip_unless
 
 
 @check(promise="P-QTY-1")
-def nothing_is_ordered_for_zero(place: Flow) -> None:
+def nothing_is_ordered_for_zero(place: Action) -> None:
     """An order for zero answers 400."""
     skip_unless(place.inputs["quantity"] < 1 and place.status is not None, "one or more, or no answer")
     expect(place.status == 400, f"answered {place.status}")
 
 
 @check(promise="P-READ-1")
-def an_order_is_found(look_up: Flow) -> None:
+def an_order_is_found(look_up: Action) -> None:
     """An order that the database held before the call does not answer 404."""
     skip_unless(look_up.status is not None, "no answer")
     expect(look_up.status != 404, f"order {look_up.inputs['number']} answered 404")

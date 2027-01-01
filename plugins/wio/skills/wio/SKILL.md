@@ -14,7 +14,7 @@ A model is a folder of Python that says what your product promises. A run starts
 | Word | What it is |
 |---|---|
 | Promise | one sentence that users rely on |
-| Flow | one thing users do. It judges nothing |
+| Action | one thing users do. It judges nothing |
 | Input | which values the run may pick for a call |
 | Resource | what users can see. The run reads it around each step |
 | Check | compares with the right answer |
@@ -37,11 +37,11 @@ dict(id="P-AMT-1", holds="per call", surface="external", source="docs", cite="do
 
 Not in your docs? `source="assumed"`, and `rests_on="why"` in place of `quote` and `cite`. Aim for 5 to 20, each with any number of checks. A small rule is no promise of its own: name it in the `details` of a bigger one.
 
-**A flow:**
+**An action:**
 
 ```python
-# flows/accounts.py, in class Accounts
-@flow
+# actions/accounts.py, in class Accounts
+@action
 def deposit(self, account: Account, amount: Amount) -> requests.Response:
     """Put AMOUNT into ACCOUNT."""
     return self.post("/deposit", json={"account": account, "amount": amount})
@@ -64,7 +64,7 @@ Gap = Annotated[int, domain("gap", doc="cents above the balance", legal=[-50, -1
 Withdrawal = Annotated[int, domain("withdrawal", of=[Balance, Gap], make=lambda balance, gap: balance + gap)]
 ```
 
-`edges` lie at and past a limit. `ref` takes an existing row: a flow or setup creates some. A value that may not repeat, such as a free title: `legal=lambda rng: f"title-{rng.getrandbits(64):x}"`, because a run makes thousands of calls. `make` builds a value from others, where the limit moves.
+`edges` lie at and past a limit. `ref` takes an existing row: an action or setup creates some. A value that may not repeat, such as a free title: `legal=lambda rng: f"title-{rng.getrandbits(64):x}"`, because a run makes thousands of calls. `make` builds a value from others, where the limit moves.
 
 **A resource:**
 
@@ -85,7 +85,7 @@ An error raises here: an empty list would say that every account is gone.
 ```python
 # checks/accounts.py
 @check(promise="P-AMT-1")
-def zero_is_refused(deposit: Flow) -> None:
+def zero_is_refused(deposit: Action) -> None:
     """A deposit of zero answers 400."""
     skip_unless(deposit.inputs["amount"] <= 0 and deposit.status is not None, "above zero, or no answer")
     expect(deposit.status == 400, f"answered {deposit.status}")
@@ -95,20 +95,20 @@ def never_negative(accounts: Resource) -> None:
     expect(all(a["balance"] >= 0 for a in accounts.now), f"{accounts.now}")
 ```
 
-A parameter's name picks a flow or a resource. `skip_unless` says why it judges nothing. A call has `inputs`, `status` (`None` without an answer), `answer` (what the flow returned) and `faults`.
+A parameter's name picks an action or a resource. `skip_unless` says why it judges nothing. A call has `inputs`, `status` (`None` without an answer), `answer` (what the action returned) and `faults`.
 
 **A check that compares with the rows from before** must know that no other call changed them meanwhile:
 
 ```python
 # checks/accounts.py
-def _alone(call: Flow, history: History) -> bool:
+def _alone(call: Action, history: History) -> bool:
     """No other call ran since the read before CALL, so `before` is what CALL met."""
     others = [c for c in history if c.n != call.n and (c.t1 is None or c.t1 > call.before_began)]
     sending = [s for s in history.sending if s["n"] != call.n]
     return not (others or sending or call.together)
 
 @check(promise="P-WD-1")
-def overdraw_answers_409(withdraw: Flow, accounts: Resource, history: History) -> None:
+def overdraw_answers_409(withdraw: Action, accounts: Resource, history: History) -> None:
     """A withdrawal of more than the account holds answers 409."""
     held = {a["name"]: a["balance"] for a in accounts.before}.get(withdraw.inputs["account"])
     amount = withdraw.inputs["amount"]
@@ -142,7 +142,7 @@ def wallet():
 
 Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
 
-**A model with a fault needs a check with `at="end"`.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check that takes no flow. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
+**A model with a fault needs a check with `at="end"`.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check without an `Action`. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
 
 **How your product is built and started** stands in `compose.yaml`. Docker Compose reads the same file, so your own machine starts the same containers:
 
@@ -262,11 +262,13 @@ Good: everything starts, also after the kill, and what you wrote before it is st
 
 All keys of the two files: search https://workers.io/docs/llms-full.txt for `# Compose file`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place: search the same file for `# Build and services`.
 
-**The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (only its name, or name and version without a space: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
+**The folder:** `promises.py`, `domains.py`, `actions/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (only its name, or name and version without a space: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `action` and `Action` from `wio`, your own as `from ..domains import Amount`.
+
+**An older model** has `flows/`, `@flow`, `Flow` and `call.flow` for the same thing, and runs as before. Keep its word in what you add: a model that mixes the two is refused. To change it, name the library `workersio` in `pyproject.toml`, without a version (an older line begins with `wio @ git+`), and run `uv lock --upgrade-package workersio` in its folder. Then rename all of them at once, also in the imports, and `history.actions` to `history.events` and `call.action_span` to `call.event_span`.
 
 | New | Always | In some cases |
 |---|---|---|
-| A flow | the method in `flows/` | `client/client.py`, if its class is new. `domains.py`, if it has a new input |
+| An action | the method in `actions/` | `client/client.py`, if its class is new. `domains.py`, if it has a new input |
 | A check | the function in `checks/` | `promises.py`, if the promise is new. `resources/`, if no resource reads what the check needs |
 | A setup | the function in `setups/` | `profiles: [NAME]` at a service that not every setup has. Without it, a service starts in every setup |
 
