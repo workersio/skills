@@ -2,6 +2,15 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.4.3
+
+- A private repository has to be connected to Workers. When a run is refused, its reason says what to do.
+- What a replay does: one play from the saved start of the run, or up to 12 from new ones. The examples show that.
+- Inputs: what a run takes from a long `range`, and that a drawn value can come a second time.
+- With `read_only`, the files of an image belong to root.
+- A run without a check that passed ends with `error`.
+- Needs `wio` 0.28.13.
+
 ## 1.4.2
 
 - The `healthcheck` of Redis waits until its data is loaded, and the text says what it needs with a password.
