@@ -2,6 +2,11 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.3.6
+
+- How to make a model better, one thing at a time, and when the new thing is done.
+- Where the docs say how a resource reads the database itself.
+
 ## 1.3.5
 
 - One model for the whole company, in the repository that most setups test. A second one is only for a fundamentally

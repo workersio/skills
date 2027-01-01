@@ -29,6 +29,12 @@ You have a model already? Start with its `README.md`. `wio guide`, in the folder
 
 **One model for your whole company,** in the repository that most of your setups test. Your other repositories stand in its `compose.yaml`, each under the `build` of its service. Make a second model only for a fundamentally different product: one that shares no service and no promise with the first.
 
+**Asked to make a model better?** Add one thing at a time:
+1. Take the promise that matters most to users and that no check judges yet. A model's `README.md` or `checks/README.md` can list what is missing.
+2. Look in the product's code whether the call can succeed today: a check on a way that is always closed finds nothing. One more value for an action that is there beats a second action.
+3. It is done when you saw the new check fail once, and a run judged it on an answer that was no refusal. More checks alone say nothing.
+4. In the pull request, say what the model can find now and could not before.
+
 **A promise,** in the words of your docs:
 
 ```python
@@ -80,7 +86,7 @@ def accounts(wallet) -> list[dict]:
     return answer.json()
 ```
 
-An error raises here: an empty list would say that every account is gone.
+An error raises here: an empty list would say that every account is gone. To read the database itself, and not through your product, search https://workers.io/docs/llms-full.txt for `read = "sql"`.
 
 **A check:**
 
@@ -260,7 +266,7 @@ Good: everything starts, also after the kill, and what you wrote before it is st
 | `The run could not be started because of a fault on our side; we tried …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image under `build` |
 | `The run could not be started because of a fault on our side. Nothing is wrong with your branch. …` | the base of an image can lead to this too. Take the Debian, Ubuntu or Alpine build of each public image, by its digest, and build your own images on one of the three. Then start the run again. If it fails in the same way, write to us in Slack |
 
-**A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`. For a product that confirms nothing, it is the smallest honest check.
+**A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`.
 
 All keys of the two files: search https://workers.io/docs/llms-full.txt for `# compose.yaml`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place, and still runs with them. To change it, write the two new files and take both old ones out.
 
