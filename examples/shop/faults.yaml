@@ -1,0 +1,3 @@
+# Kills the database and starts it again.
+- kind: process_killed
+  hits: [db]

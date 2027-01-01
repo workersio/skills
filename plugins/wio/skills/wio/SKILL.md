@@ -64,7 +64,7 @@ Gap = Annotated[int, domain("gap", doc="cents above the balance", legal=[-50, -1
 Withdrawal = Annotated[int, domain("withdrawal", of=[Balance, Gap], make=lambda balance, gap: balance + gap)]
 ```
 
-`edges` lie at and past a limit. `ref` takes an existing row: a flow or setup creates some. `make` builds a value from others, where the limit moves.
+`edges` lie at and past a limit. `ref` takes an existing row: a flow or setup creates some. A value that may not repeat, such as a free title: `legal=lambda rng: f"title-{rng.getrandbits(64):x}"`, because a run makes thousands of calls. `make` builds a value from others, where the limit moves.
 
 **A resource:**
 
@@ -137,69 +137,48 @@ def back(handles, name, part):
 
 @setup(fault_targets={"process_killed": ["api"]}, fault_wait=back)
 def wallet():
-    yield {"wallet": Wallet("http://10.77.0.2:8080")}
+    yield {"wallet": Wallet("http://api:8080")}
 ```
 
 Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
 
 **A model with a fault needs a check with `at="end"`.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check that takes no flow. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
 
-**How your product is built and started** stands in two files. The first says what to build:
+**How your product is built and started** stands in `compose.yaml`. Docker Compose reads the same file, so your own machine starts the same containers:
 
-```toml
-# .workers/build.toml
-[source.wallet]
-repo = "github.com/workersio/skills"
-build = "docker build -t wallet examples/wallet/app && keep-image api wallet"
-images = ["api"]
-packages = ["requests==2.34.2", "certifi==2026.11.20", "charset-normalizer==3.5.3", "idna==3.22", "urllib3==2.8.1"]
+```yaml
+# compose.yaml
+services:
+  api:
+    build:
+      context: https://github.com/workersio/skills.git#main:examples/wallet/app
+    command: [/usr/local/bin/python3, -u, /wallet.py]
+    volumes: ["data:/data"]
+    healthcheck:
+      test: [CMD, /usr/local/bin/python3, -c, "import urllib.request as u; u.urlopen('http://api:8080/accounts')"]
+      interval: 2s
+      retries: 30
+    read_only: true
 
-[setup.wallet]
-needs = ["wallet"]
+volumes:
+  data:
+
+x-workers: { memory_mib: 1024 }
 ```
 
-The build runs on a machine of Workers, in the root of `repo`, at the branch that the run names. `repo` is yours. A private one needs `private = true`, and is the repository that your project is connected to. `keep-image NAME TAG` hands an image over; on your own machine that command isn't there, so try only the `docker build`. `packages` are what your client imports, with all that those need, each as a wheel for any system or for Alpine Linux.
+What a run may break stands in `faults.yaml`. It kills `api`, and starts it again:
 
-The second says what starts, before the setup, and what a run may break. It kills `api`, and starts it again:
-
-```toml
-# .workers/services.toml
-schema = 1
-memory_mib = 1024
-python_path = ["py"]
-
-[[file]]
-from = "wallet/py"
-to = "py"
-
-[disks]
-data = 256
-
-[[container]]
-name = "api"
-image = "build:wallet/api"
-network = "bridge"
-args = ["/usr/local/bin/python3", "-u", "/wallet.py"]
-disk = { "/data" = "data" }
-ready = ["/usr/local/bin/python3", "-c", "import urllib.request as u; u.urlopen('http://10.77.0.2:8080/accounts')"]
-
-[part.api]
-address = "10.77.0.2"
-ports = [8080]
-
-[[fault]]
-kind = "process_killed"
-part = "api"
+```yaml
+# faults.yaml
+- kind: process_killed
+  hits: [api]
 ```
 
-Five names must each stay the same wherever they stand:
-- the setup, `wallet`: the function and `[setup.wallet]`
-- the source, `wallet`: in `needs`, `build:wallet/api` and `wallet/py`
-- the image, `api`: in `images`, `keep-image` and `build:wallet/api`
-- the container, `api`: also the part, and the target in `fault_targets`
+`wio lint` reads both as a run does, and names the line, the key and what to write instead. It compares `hits` with the services. Compare the other names yourself:
+- the service, `api`: in `compose.yaml`, under `hits`, in `fault_targets`, and in the address in the setup
 - the client, `wallet`: the key after `yield`, and the parameter of each function in `resources/`
 
-**Your product has a compose file?** Workers doesn't read it. Start from [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop), a whole model, with PostgreSQL and Redis:
+**Your product has a compose file already?** Start from [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop), a whole model, with PostgreSQL and Redis:
 
 ```bash
 git clone --depth 1 https://github.com/workersio/skills
@@ -208,79 +187,88 @@ cd shop-model
 wio lint
 ```
 
-Good: `Clean`. That speaks of the Python files only: no command checks the two files in `.workers/` without a run. `compose.yaml`, `app/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Then put the product in its place, with the lines of its compose file in the two files in `.workers/`:
+Good: `Clean`, and then a line with what starts. No second line? The file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. `app/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Copy the file itself: a symbolic link doesn't reach the run. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
 
-| In compose | Here |
+1. **`build`** stands in your own service. It is a table, and its `context` names your repository: `https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and is the repository that your project is connected to. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Put a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, because a run tests a commit.
+2. **Each public image** has its digest after the tag: `postgres:18@sha256:…`. `docker pull postgres:18` prints it.
+3. **Each service** has `read_only: true`, and each folder that its program writes to stands in `volumes` or in `tmpfs`. A volume keeps its files when the run kills the container, `tmpfs` doesn't. In `tmpfs` a folder has its size, up to 256 MiB: `"/tmp:size=64m"`. In a run a new volume isn't empty: it holds `lost+found` and a small file of ours. A database that wants an empty folder gets a folder inside the volume, as `PGDATA` for PostgreSQL 17 below.
+4. **Each `VOLUME` of an image** needs such a place too, with exactly the same path. `wio lint` doesn't see it: `docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them.
+5. **`healthcheck`,** for the app and each database: `CMD` and the full path of a program. Without one, a container counts as ready when it starts. `start_period` plus `interval` times `retries` is 300 seconds at most.
+6. **`ports`** goes into `compose.override.yaml`, which only Docker Compose reads.
+7. **`x-workers: { memory_mib: 2048 }`** at the end is the memory of the virtual machine for all containers, from 512 to 32768.
+
+Some of these go into your `Dockerfile`. You can't change the one in your repository? Put your own into a folder of the model: search https://workers.io/docs/llms-full.txt for `additional_contexts`. A file of that folder can arrive without its right to execute, so a script that your `Dockerfile` copies from there needs `RUN chmod +x`.
+
+| Also in your file | What to do |
 |---|---|
-| `build` | `build`, which runs in the root of the repository, and `images` in `build.toml`, then `image = "build:SOURCE/NAME"`. With a `target`: `docker build --target NAME …`, and take the stage that you ship. A development stage often downloads or compiles when it starts, and a run has no internet |
-| `image: postgres:17` | `image = "docker.io/library/postgres@sha256:…"`: registry and digest, no tag. `docker pull postgres:17` prints the digest |
-| `command` | `args`, a list of words. A line of shell: `["/bin/sh", "-c", "…"]` |
-| `entrypoint`, `user` | no field: they come from the image, so set them in your `Dockerfile` |
-| `environment`, `env_file` | `env`, with addresses in place of names, and the value itself in place of `${NAME}` |
-| `working_dir` | `directory` |
-| `ports` | no field: every port of a container is open at its address |
-| `volumes` with a name | one disk for each in `[disks]`, with its size in MiB, and `disk` in the container. 512 is enough to start: an empty PostgreSQL takes 40 |
-| `volumes` with a path of your machine | no field: copy the files into the image, in your `Dockerfile` |
-| `tmpfs` | `memory`, with a size in MiB |
-| `cap_add` | `capabilities` |
-| `depends_on` | the order of the containers: each one waits until the one before it is ready |
-| `healthcheck` | `ready`, a list of words as in `args`, and the first one is a full path |
-| `restart` | `restarts`, a number |
-| others, such as `networks`, `container_name` or `expose` | no field: leave them out |
-| a service that neither the model nor the product calls: a proxy, a front end, an admin page | leave it out |
+| `command` in one line | a list of words. A line of shell: `[/bin/sh, -c, "…"]` |
+| `entrypoint`, `user` | set them in your `Dockerfile` |
+| `env_file`, a variable without a value | the value under `environment` |
+| `secrets`, `configs` | a value for tests under `environment`. The app reads a file? Copy one into the image, in your `Dockerfile` |
+| `profiles` | take the line out, or the whole service: in a model it names setups |
+| `image` beside `build` | take `image` out |
+| a public `image` from a registry other than `docker.io`, `ghcr.io`, `public.ecr.aws` and `registry.k8s.io` | a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, and its folder under `build` |
+| a private `image` | build it under `build`, from its repository: a private one needs `x-workers: { private: true }` there |
+| `${NAME}` | the value itself. `${NAME:-value}` also works, but only in `environment`, `command` and `healthcheck` |
+| `container_name` | take it out: in a run it replaces the name of the service |
+| `volumes` with a path of your machine | copy the files into the image, in your `Dockerfile` |
+| `volumes` at a folder that has files in the image | a new volume in a run hides these files. The app only reads them, as in `/app/node_modules`? Take the volume out. It writes there too? Keep a second copy in another folder of the image, and copy from there in `command`, before the app starts |
+| a volume over 512 MiB | under `volumes`: `orders: { x-workers: { size_mib: 2048 } }` |
+| `cap_add`, `privileged` | a run gives `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `KILL`, `NET_BIND_SERVICE`, `SETGID` and `SETUID`, all of them to a container without `cap_drop` and `cap_add`. Take each other right out |
+| `restart: always`, `networks`, and each other key that `wio lint` names | take it out. All services reach each other by name, and after a fault a run always starts the container again |
+| a job that ends, such as a migration | put its command before that of your app: `[/bin/sh, -c, "migrate && exec serve"]` |
+| a service that neither the model nor the product calls: a proxy, a front end, an admin page | take it out |
 
-A container that does one job and ends, such as a migration, stops the run. Put its command before that of your app: `args = ["/bin/sh", "-c", "migrate && exec serve"]`.
-
-Four things are different from compose:
-
-1. **Containers have addresses, not names.** With `network = "bridge"` in each, the first one has `10.77.0.2`, the next one `10.77.0.3`, and so on: `db:5432` becomes `10.77.0.2:5432`. `localhost` is a name too: write `127.0.0.1`. Does a name stand in your code? Read it from a variable first. Added, removed or moved a container? Correct the addresses in `env`, `ready`, `[part.NAME]` and the setup.
-2. **The files of an image are read-only.** Each folder that the program writes to needs a `disk` or a `memory`. A `disk` keeps its files when the run kills the container, `memory` doesn't. A `disk` isn't empty: it holds `lost+found`. A database that refuses it needs a folder inside, as `PGDATA` in `db`.
-3. **A `VOLUME` of an image** needs a `disk` or a `memory` with exactly the same path.
-4. **A container has no rights,** even if its program runs as root. List what it needs in `capabilities`. For an image that changes the owner of a folder and then its own user, the five of `db` in the shop are usually enough. A port below 1024, such as 80, needs `CAP_NET_BIND_SERVICE`.
-
-**Your image has a `USER` line?** Then its program doesn't run as root, and rights don't help it. It can write to a `disk` and listen on ports from 1024. For a folder in `memory`, make the folder in your `Dockerfile` with `chmod 1777`.
+**Your image has a `USER` line?** Then its program doesn't run as root, and rights don't help it. It can write to a volume and listen on ports from 1024. For a folder in `tmpfs`, make the folder in your `Dockerfile` with `chmod 1777`.
 
 These official images started in our runs:
 
-- PostgreSQL 17: as `db` of the shop, with your digest.
-- PostgreSQL 18 and 19: as `db`, with your digest and your version in the path of `ready`, but with the `disk` at `/var/lib/postgresql`. `PGDATA` stays as it is. For 19, our runs also gave the right `CAP_KILL`.
+- PostgreSQL 18: as `db` of the shop, with your digest. In the `-alpine` image, `pg_isready` is at `/usr/local/bin/pg_isready`.
+- PostgreSQL 19: as `db`, with your digest, and `19` in the path of `pg_isready`.
+- PostgreSQL 14 to 17: as `db`, with your digest, and your version in that path. The volume is at `/var/lib/postgresql/data`, and `environment` also has `PGDATA: /var/lib/postgresql/data/pgdata`.
 - Redis 7: as `cache` of the shop.
+- Redis 8: with your digest and `SKIP_DROP_PRIVS: "1"` under `environment`. In our run it had a volume at `/data` and `command: [redis-server, --appendonly, "yes", --appendfsync, always]`, and so it kept its data when it was killed. `test` is `[CMD, /usr/local/bin/redis-cli, ping]`.
+- nginx 1.31: with your digest. `tmpfs` is `["/var/cache/nginx:size=64m", "/run:size=1m"]`, and `test` is `[CMD, /usr/bin/curl, -fsS, -o, /dev/null, "http://127.0.0.1:80/"]`.
+- MariaDB 11.8: with your digest. The volume is at `/var/lib/mysql`, `tmpfs` is `["/run/mysqld:size=1m", "/tmp:size=64m"]`, and `test` is `[CMD, /usr/bin/mariadb-admin, -h, 127.0.0.1, ping]`. Keep `127.0.0.1` there: with the service's name, this command refuses MariaDB's own certificate. Write `retries: 60`: in our run its first start took 44 seconds, and after a kill it took 8 seconds to 2 minutes to answer again.
+- MySQL 8.0: `mysql:8.0-debian` with your digest and `command: [--datadir=/var/lib/mysql/data]`, because MySQL wants an empty folder. The volume is at `/var/lib/mysql`, `tmpfs` is `["/run/mysqld:size=1m", "/tmp:size=64m"]`, and `test` is `[CMD, /usr/bin/mysqladmin, ping, -h, db]` with `retries: 60`, because the first start can take a minute.
 
-The `-alpine` image of PostgreSQL 18 started in our runs too. In an `-alpine` image of PostgreSQL the path is `/usr/local/bin/pg_isready`. No version in the compose file? `docker run --rm postgres --version` prints it.
+Keep the `-h db`: without it, the database can answer while it still creates its data. No version in the compose file? `docker run --rm postgres --version` prints it.
 
-**Any other image:** take its Debian, Ubuntu or Alpine build. Has it none? Build the image yourself on one of the three, in `build.toml`. This starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`. On a Mac with an Apple chip, add `--platform linux/amd64`, because a run takes the image for that platform:
+**You ship another version?** A run tests the one in `compose.yaml`, so try your product with this one on your machine first.
+
+**Any other image:** take its Debian, Ubuntu or Alpine build. Has it none? Build the image yourself on one of the three.
+
+**Try it on your machine** before the first run, in the model folder. On a Mac with an Apple chip, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the command, because a run takes the images for that platform:
 
 ```bash
-docker run --rm --read-only --cap-drop ALL \
-  --security-opt no-new-privileges \
-  --sysctl net.ipv4.ip_unprivileged_port_start=1024 \
-  --network none -v /dev/null:/etc/hosts \
-  IMAGE
+docker compose up --build --wait
+docker compose kill db && docker compose up --wait
+docker compose down -v
 ```
 
-`Read-only file system`: add `--tmpfs FOLDER:exec`, or `--tmpfs FOLDER:exec,mode=755` if the image doesn't have the folder. `Operation not permitted` or `Permission denied`: add a right, for example `--cap-add CAP_CHOWN`, which helps only a program that runs as root. Then write the same into `services.toml`. This isn't the run: your other containers are missing, so an app that connects to its database at the start ends with a connection error; docker gives each `VOLUME` a place by itself (`docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them), and it doesn't show what a start after a kill needs: give a database on a `disk` the five rights of `db`.
+Good: everything starts, also after the kill, and what you wrote before it is still there. Else `docker compose logs`. `Read-only file system`: that folder needs a place. `Operation not permitted` or `Permission denied`: the folder belongs to another user, or your `cap_drop` takes away a right that the program needs. Docker builds what is on GitHub; for the copy on your machine or a private repository, write `build: { context: FOLDER }` for the app in `compose.override.yaml`. This isn't the run: docker gives each `VOLUME` a place by itself, copies the files of the image into a new volume, gives a container more rights, and lets it reach the internet.
 
-**The run doesn't start?** `wio run view RUN` gives the reason. For `services.toml` it is usually one of these:
+**The run doesn't start?** `wio run view RUN` gives the reason:
 
 | The reason | What to do |
 |---|---|
-| `The model's run files cannot be used, so the run was not started: .workers/services.toml: …` | an error in the file, or a field that doesn't exist here, such as `restart`: correct what it names |
-| `The run could not be started because of a fault on our side, in how we build your product; …` | you get this also for a `VOLUME` without a place. Give it a `disk` or a `memory`. For Redis: `memory = { "/data" = 64 }` |
-| `The run could not be started because of a fault on our side; we tried …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image in `build.toml` |
+| `Your branch did not build, so the run was not started. …` | correct what the last lines of the build name |
+| `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `healthcheck` never succeeded. Try it on your machine, and compare the names |
+| `The run could not be started because of a fault on our side, in how we build your product; …` | you get this also for a `VOLUME` without a place. `docker image inspect` finds it, as above |
+| `The run could not be started because of a fault on our side; we tried …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image under `build` |
 | `The run could not be started because of a fault on our side. Nothing is wrong with your branch. …` | the base of an image can lead to this too. Take the Debian, Ubuntu or Alpine build of each public image, by its digest, and build your own images on one of the three. Then start the run again. If it fails in the same way, write to us in Slack |
-| `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `ready` never succeeded. The run has no log, so go through the four points above for each container, then try its image as above |
 
 **A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`. For a product that confirms nothing, it is the smallest honest check.
 
-`wio lint` doesn't read these two files. All fields: [Build and services](https://workers.io/docs/sdk/build-and-services). The page doesn't open for you? Search https://workers.io/docs/llms-full.txt for `services.toml`.
+All keys of the two files: search https://workers.io/docs/llms-full.txt for `# Compose file`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place: search the same file for `# Build and services`.
 
-**The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `.workers/`, and `pyproject.toml`, with the dependency `workersio`. A package of pip's that your client imports stands in four files: `dependencies` in `pyproject.toml`, `imports = ["httpx"]` in `shape.toml` (not for `requests`), `packages` in `build.toml`, and `[[file]]` with `python_path` in `services.toml`, as in the wallet. Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
+**The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (only its name, or name and version without a space: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
 
 | New | Always | In some cases |
 |---|---|---|
 | A flow | the method in `flows/` | `client/client.py`, if its class is new. `domains.py`, if it has a new input |
 | A check | the function in `checks/` | `promises.py`, if the promise is new. `resources/`, if no resource reads what the check needs |
-| A setup | the function in `setups/`, and `[setup.NAME]` in `build.toml` | `services.toml`, if it needs other containers. Without `setups = ["NAME"]`, a container starts in every setup |
+| A setup | the function in `setups/` | `profiles: [NAME]` at a service that not every setup has. Without it, a service starts in every setup |
 
 **See every check fail** before you trust it. `wio.judge(never_negative, {"accounts": [{"balance": -5}]})` must answer "failed". For a call, make one up: `{"deposit": SimpleNamespace(inputs={"amount": 0}, status=200)}`. "not applied" means that it skipped. Then put the bug into your product, on a branch of its own, and see the check fail in a run.
 
@@ -290,11 +278,12 @@ docker run --rm --read-only --cap-drop ALL \
 Good: `Clean`, and the counts grew by what you added.
 
 **2. Start:** `wio run start wallet --branch main --limit 15m`
-`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository in `repo`, so yours can be `master`. Several sources? It goes to the first one from the repository of your project. `--ref SOURCE=BRANCH` names another's, else `ref` in `build.toml` does, else it is `main`. Does Workers keep your model in a model repository? Then how your product is built (`build.toml` and its scripts, in `.workers`) comes from that repository's main branch.
+`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to the one that is your project's own, and if none is, to the first in the file. `--ref NAME=BRANCH` names another's, by its name in small letters, else the branch in `compose.yaml` counts. Does Workers keep your model in a model repository? Then how your product is built and what starts comes from that repository's main branch.
 Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit, the start of your product does.
 
 **3. Follow:** `wio run log RUN --follow`
 Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
+After a run that passed, `wio run log RUN` shows its last branch, and that one can end with `The step crashed`. Does `wio run branches RUN` have `crashed` with `0` under `FAILS` there? Then, as a rule, the run ended while this branch was still going.
 
 **4. The outcome:** `wio run view RUN`
 
@@ -302,10 +291,10 @@ Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first
 |---|---|
 | `passed` | No check failed on these paths, in this setup, with these faults, in this time. No more than that. |
 | `failed` | At least one check was false on at least one path. |
-| `error` | It did not start, or it broke off: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend the build, and start again. A fault on our side? Start again. The same once more: look at the names in `build.toml`. |
+| `error` | It did not start, or it broke off: see the line `Error:`. "Your branch did not build" comes with the last lines of the build: mend the build, and start again. A fault on our side? Start again. The same once more: see "The run doesn't start?" in part 2. |
 | `Not judged` | These checks had no case, or could not know. That is not a pass. |
 
-`Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`.
+`Totals:` ends with the faults. `0 faults`: nothing was broken, whatever the setup offers. Which struck, and when: `wio run log RUN --all-branches --steps --kind fault`. A kill that says `missed` came too late: the call was over, so nothing was killed, and there is nothing to mend. This log can show a few more kills than `Totals`, which leaves out one that lands just after the answer.
 
 Which model did it use? `wio run model RUN` lists its files, and `wio run model RUN promises.py` prints one. A run from a model folder has none there, so commit the folder before each run.
 
@@ -324,9 +313,10 @@ F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused,
 F1 and F2 broke at the same step: one cause, two checks. One check can also fill several lines, for alice and for bob: compare the calls.
 
 **7. What led to one:** `wio replay show RUN F3`
-It plays nothing. It prints the calls, answers and faults before the failure. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. Then compare a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
+It plays nothing. It prints the path on which the search found the failure: calls, answers and faults. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. Then compare a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
 
 **8. Play it again,** once the run is over: `wio replay RUN F2`
+It plays the shortest path that the run found, so there can be fewer calls than in part 7. `wio run branches REPLAY`, with the replay's id, lists them.
 
 | Answer | Exit code | It means |
 |---|---:|---|

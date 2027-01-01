@@ -9,7 +9,7 @@
       "name": "wio",
       "source": "./plugins/wio",
       "description": "One skill for work on a Workers model: build it, start and read a run, and write up a bug.",
-      "version": "1.1.4",
+      "version": "1.2.0",
       "author": {
         "name": "workers.io"
       },

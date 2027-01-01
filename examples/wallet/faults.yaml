@@ -1,0 +1,2 @@
+- kind: process_killed
+  hits: [api]

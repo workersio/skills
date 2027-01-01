@@ -1,24 +1,44 @@
+# Docker Compose and Workers IO both read this file. A comment marks each line that an ordinary compose file does not have.
 services:
   app:
-    build: ./app
-    ports: ["8000:8000"]
+    build:
+      # Your repository on GitHub, the branch, and the folder of the Dockerfile.
+      context: https://github.com/workersio/skills.git#main:examples/shop/app
     environment:
       DATABASE_URL: postgresql://postgres:secret@db:5432/postgres
       REDIS_URL: redis://cache:6379
     depends_on:
       db: { condition: service_healthy }
       cache: { condition: service_started }
+    healthcheck:
+      # A command that succeeds when your app answers. It begins with the full path of a program.
+      test: [CMD, /usr/local/bin/python3, -c, "import urllib.request as u; u.urlopen('http://app:8000/orders')"]
+      interval: 2s
+      retries: 30
+    # In a run, no container changes the files of its image.
+    read_only: true
 
   db:
-    image: postgres:17
+    # The digest of the image, after its tag.
+    image: postgres:18@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     environment:
       POSTGRES_PASSWORD: secret
-    volumes: ["orders:/var/lib/postgresql/data"]
+    volumes: ["orders:/var/lib/postgresql"]
+    # The other folders that the program writes to, each with its size.
+    tmpfs: ["/run/postgresql:size=1m", "/tmp:size=64m"]
     healthcheck:
-      test: pg_isready -U postgres
+      test: [CMD, /usr/lib/postgresql/18/bin/pg_isready, -h, db, -U, postgres]
+      interval: 2s
+      retries: 30
+    read_only: true
 
   cache:
-    image: redis:7
+    image: redis:7@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
+    tmpfs: ["/data:size=64m"]
+    read_only: true
 
 volumes:
   orders:
+
+# The memory of the virtual machine that all containers share.
+x-workers: { memory_mib: 2048 }

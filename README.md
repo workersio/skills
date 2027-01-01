@@ -55,8 +55,8 @@ cd skills/examples/wallet
 wio lint
 ```
 
-[examples/shop](examples/shop) starts from a compose file: an app, PostgreSQL and Redis, and the two files that start the
-same three in a run.
+[examples/shop](examples/shop) is a product with more parts: an app, PostgreSQL and Redis. Docker Compose and a run start it from
+the same `compose.yaml`.
 
 ## Change it
 

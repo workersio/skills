@@ -6,7 +6,7 @@ This repository holds one skill for work on a Workers model, packaged as a plugi
 |---|---|
 | `plugins/wio/skills/wio/SKILL.md` | the skill, one file: the words, the model, the run, the bug, the rules |
 | `examples/wallet` | its example as files, with the wallet that it tests; `tools/check_example.py` holds the two to each other |
-| `examples/shop` | a product with a compose file, and the two files that start it in a run; the docs page [Start your product in a run](https://workers.io/docs/sdk/start-your-product) shows these files |
+| `examples/shop` | a product with PostgreSQL and Redis, started from its compose file; the docs show these files: search https://workers.io/docs/llms-full.txt for `# Start your product in a run` |
 | `plugins/wio/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | the plugin and its entry, for Claude Code |
 | `plugins/wio/.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | the same for Codex |
 
