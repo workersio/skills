@@ -2,6 +2,10 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.4.2
+
+- The `healthcheck` of Redis waits until its data is loaded, and the text says what it needs with a password.
+
 ## 1.4.1
 
 - A restart with another setting leads to its example in the docs.
