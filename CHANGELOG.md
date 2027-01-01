@@ -11,6 +11,10 @@ All notable changes to `@workersio/skills` are tracked here.
   can have two causes.
 - It says how to print every call of a run, and no longer explains `The step crashed`: the docs do, on Read a run.
 - It says that you can't look up after a run what a resource read, and what to do instead.
+- It says which answer belongs to which of two calls side by side, what to do when a number in a check's line is wrong,
+  and who decides when a promise and the product's design differ.
+- It says when the function of a setup takes an argument, and that `wio guide` makes pages of a model.
+- It needs `wio` 0.28.7 or newer, and says so.
 - It says that a model never holds which bugs a product has.
 
 ## 1.3.1
