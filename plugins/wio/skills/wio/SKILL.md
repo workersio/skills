@@ -306,9 +306,10 @@ F3      yes       123 #125     371 -     accounts:refused_moves_nothing refused,
 F1 and F2 broke at the same step: one cause, two checks. One check can also fill several lines, for alice and for bob: compare the calls.
 
 **7. What led to one:** `wio replay show RUN F3`
-It plays nothing. It prints the calls, answers and faults before the failure. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. Then compare a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
+It plays nothing. It prints the path on which the search found the failure: calls, answers and faults. `$wio_made` says how `domains.py` made an input: `"balance":"alice","gap":1` is alice's balance plus 1. Then compare a path that went well from the same point. `wio run branches RUN | grep '#125 '` names the PARENT, #65; `grep '#65 '` finds #124, `ok`: `wio run log RUN --branch 124 --path`.
 
 **8. Play it again,** once the run is over: `wio replay RUN F2`
+It plays the shortest path that the run found, so there can be fewer calls than in part 7. `wio run branches REPLAY`, with the replay's id, lists them.
 
 | Answer | Exit code | It means |
 |---|---:|---|
