@@ -2,6 +2,16 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.3.4
+
+- To find out who is wrong, ask first whether the promise holds for the run's setup and options, and only then whether a
+  product without a bug could have passed.
+- At an answer of 500, read what the product logged then. Find the words of a failure in the model: they can be a
+  resource's own.
+- Several branches with one failure can be one path that the run played again.
+- Judge a failure before you read the titles of the linked issues.
+- What the docs explain on Read a run is out: a kill that `missed`, and how the log counts kills.
+
 ## 1.3.3
 
 - A model that Workers keeps in a model repository: what you change in your folder now counts in a run without a merge
