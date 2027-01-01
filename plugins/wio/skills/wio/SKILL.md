@@ -258,7 +258,7 @@ Not tried in a run yet. Each was started, killed and started again, but only wit
 
 **These images don't start in a run yet:** `mysql:8.0`, `mysql:8.4` and `mysql:9`, and each image that is built on Oracle Linux or Amazon Linux, also one that you build yourself. With Docker they start, so the trial below doesn't show it.
 
-**Any other image:** this starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`:
+**Any other image:** this starts it alone on your machine, with the limits of a run on files and rights, and without a network. Its variables go after `-e`. On a Mac with an Apple chip, add `--platform linux/amd64`: a run takes the image for that platform, and `mysql:8.0-debian` exists for no other.
 
 ```bash
 docker run --rm --read-only --cap-drop ALL \
@@ -421,7 +421,7 @@ wio issue create "A withdrawal larger than the balance is paid out" --severity c
 Good: it prints the key. The same command sent again files nothing more.
 
 **17. Play it on the fix:** `wio replay RUN F2 --branch fix/overdraw`
-Good: `The check did not fail in 3 plays on …`. That is a first sign, not a proof. `Could not be played` tells nothing about the fix.
+Good: `The check did not fail in 3 plays on …`. That is a first sign, not a proof. After a fix, a rare failure may need more plays before you trust that it is gone: on a branch a replay always takes a new start, so a failure that depends on timing can stay away in some plays. `Could not be played` tells nothing about the fix.
 
 **18. Look around the fix:** `wio run start wallet --branch fix/overdraw --limit 15m`
 Good: in `wio run view RUN`, your check did not fail and does not stand under `Not judged`. Then try the neighbours, because a fix is often made for the example in the text: one more than the balance, exactly the balance, two withdrawals at once.

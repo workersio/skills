@@ -2,10 +2,16 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.1.3
+
+- After a fix, a rare failure may need more plays before you trust that it is gone. The step that plays a failure on the
+  fix says so now, and why.
+- The trial of an image on your machine names the platform that a Mac with an Apple chip needs.
+
 ## 1.1.2
 
 - The list of official images says which ones started in a run, which ones were only tried with Docker, and which ones
-  don't start in a run yet. MySQL stood there as usable, and only `mysql:8.0-debian` can be.
+  don't start in a run yet. MySQL stood there as usable, but its images on Oracle Linux don't start in a run.
 
 ## 1.1.1
 
