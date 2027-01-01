@@ -140,7 +140,7 @@ def wallet():
     yield {"wallet": Wallet("http://api:8080")}
 ```
 
-The function takes no argument, unless something must be there from the start, such as three replicas. Then it is an option with a default: `def wallet(replicas: int = 3)`. Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
+The function takes no argument, unless something must be there from the start, such as three replicas. Then it is an option with a default, `def wallet(replicas: int = 3)`, which the function uses or `compose.yaml` hands on: `REPLICAS: "${replicas:-3}"` under `environment`. Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
 
 **A model with a fault needs a check with `at="end"`.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check without an `Action`. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
 
@@ -287,7 +287,7 @@ Good: a line `Model:` with your folder, and the run's id. The build doesn't coun
 Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
 
 **4. The outcome:** `wio run view RUN`
-Read `Setup:` and each `Option:` first. A check can be right for one value of an option and wrong for another. An option without a line wasn't given at the start: `setups/` has its default.
+Read `Setup:` and each `Option:` first. A check can be right for one value of an option and wrong for another. An option without a line wasn't given at the start: `setups/` has its default, or `compose.yaml` sets it.
 
 | It says | It means |
 |---|---|
