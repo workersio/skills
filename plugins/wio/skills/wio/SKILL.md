@@ -272,7 +272,7 @@ All keys of the two files: [Compose file](https://workers.io/docs/sdk/compose-fi
 Good: `Clean`, and the counts grew by what you added.
 
 **2. Start:** `wio run start wallet --branch main --limit 15m`
-`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to the first one that is your project's own. `--ref NAME=BRANCH` names another's, by its name in small letters, else the branch in `compose.yaml` counts. Does Workers keep your model in a model repository? Then how your product is built and what starts comes from that repository's main branch.
+`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to the one that is your project's own, and if none is, to the first in the file. `--ref NAME=BRANCH` names another's, by its name in small letters, else the branch in `compose.yaml` counts. Does Workers keep your model in a model repository? Then how your product is built and what starts comes from that repository's main branch.
 Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit, the start of your product does.
 
 **3. Follow:** `wio run log RUN --follow`
