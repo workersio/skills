@@ -2,6 +2,13 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.3.11
+
+- `edges` holds values that the product accepts, `invalid` those it refuses, in the text and in both examples.
+- Each setup with a fault needs a final check, not only the model.
+- Lost data, lost money, a crash, or data shown to the wrong person is a bug also without a sentence in the docs.
+- The level of a bug: a wrong answer is wrong data, help from support counts as healing, and a rare bug keeps its level.
+
 ## 1.3.10
 
 - The levels of a bug say amounts of money.
