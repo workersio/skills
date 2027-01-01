@@ -7,7 +7,7 @@ description: Load before you write or change a Workers model of a product (the f
 
 A model is a folder of Python that says what your product promises and how that is tested, never which bugs it has. A run starts the product, makes calls, breaks things, and checks the promises. The example is a [wallet](https://github.com/workersio/skills/tree/main/examples/wallet). The run in parts 3 and 4 is of a wallet with a bug, which that one doesn't have.
 
-`RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Type the commands in a clone of your product's repository, or add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`. Everything here needs `wio` 0.28.13 or newer: see `wio --version`.
+`RUN` stands for a run's id, `BUG-14` for an issue's key. Several projects in your account? Type the commands in a clone of your product's repository, or add `-p OWNER/NAME` to each `wio run`, `wio replay` and `wio issue`. Everything here needs `wio` 0.28.14 or newer: see `wio --version`.
 
 ## 1. The words
 
@@ -87,7 +87,7 @@ def accounts(wallet) -> list[dict]:
 
 @accounts.number("balance", unit="cents", bands=[0])
 def balance(account) -> int:
-    """What the account holds: the search goes toward new lows and highs, and toward 0."""
+    """What the account holds. A new size of it is a new state, and so is below 0; the search also pushes it up."""
     return account["balance"]
 ```
 
@@ -201,7 +201,7 @@ cd shop-model
 wio lint
 ```
 
-Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? After `The Python files are clean`, the last line names the mistake. After `Clean`, look at two names: the file must be named exactly `compose.yaml`, and the folder needs `setups/`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Only Docker Compose reads the `compose.override.yaml` beside it: put your service there in the place of `app`, or delete the file. Then run `wio lint`: most lines stay as they are. Of each other one it says what to write instead, with its line. Run it again after each change, until it prints `Clean` and a line with what starts. A service gets a new name? Change it also in `depends_on`, in `healthcheck` and in the addresses under `environment`: 31 characters at most, 15 if a fault kills it.
+Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? After `The Python files are clean`, the lines below it name up to 20 mistakes. Mended them? Run it again: more can show. After `Clean`, look at two names: the file must be named exactly `compose.yaml`, and the folder needs `setups/`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Only Docker Compose reads the `compose.override.yaml` beside it: put your service there in the place of `app`, or delete the file. Then run `wio lint`: most lines stay as they are. Of each other one it says what to write instead, with its line. Run it again after each change, until it prints `Clean` and a line with what starts. A service gets a new name? Change it also in `depends_on`, in `healthcheck` and in the addresses under `environment`: 31 characters at most, 15 if a fault kills it.
 
 What `wio lint` can't see:
 
@@ -210,7 +210,7 @@ What `wio lint` can't see:
 3. **`healthcheck`,** for the app, each database, and a cache that a fault kills. Without one, a container counts as ready when it starts. Then the app can start before its database answers, and after a kill a check can read too early and isn't judged.
 4. **A new volume isn't empty in a run:** it holds `lost+found` and a small file of ours, and none of the files that the image has there. A database that wants an empty folder gets one inside the volume, as `PGDATA` for PostgreSQL 17 below. Your app needs the files of the image there, as in `/app/node_modules`? Take the volume out. Without `read_only`, the app can write there too.
 5. **After a kill,** the files in a volume are still there, and so are those that the container wrote outside of it. `tmpfs` is empty.
-6. **`read_only: true`** is yours to choose. With it, each `VOLUME` of the image needs a place in `volumes` or `tmpfs`, with exactly the same path: `docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them. All files of the image belong to root then: a program under another user reads only those that everyone may read.
+6. **`read_only: true`** is yours to choose. With it, each `VOLUME` of the image needs a place in `volumes` or `tmpfs`, with exactly the same path: `docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them. All files of the image belong to root then: let everyone read what a program under another user needs, with `chmod -R a+rX FOLDER` in your `Dockerfile`.
 7. **Whether 2048 MiB are enough** for all containers together. More: `x-workers: { memory_mib: 4096 }` at the end, up to 32768.
 
 **No real password, token or key goes into the model.** Make each one up for the tests. An address gets the name of the service, such as `db`: your machine reaches the internet, so with a real address the trial below writes to your real database. Every other setting keeps the value that you ship, else a run tests another product. Leave your `.env` closed: look in your code and in `.env.example`, and ask for a value that you don't find there.
@@ -436,6 +436,7 @@ wio issue create "A withdrawal larger than the balance is paid out" --severity c
 Good: it prints the key. The same command sent again files nothing more.
 
 **17. Play it on the fix:** `wio replay RUN F2 --branch fix/overdraw`
+Is the fix in another of your repositories? `wio replay RUN F2 --ref ledger=fix/overdraw`, with the name as in step 2. The others stay as the failed run had them.
 Good: `The check did not fail in 12 plays on …`. That is a first sign, not a proof. After a fix, a rare failure may need more plays before you trust that it is gone. On a branch, a replay always takes a new start, so a failure that depends on timing can stay away in some plays. `Could not be played` tells nothing about the fix.
 
 **18. Look around the fix:** `wio run start wallet --branch fix/overdraw --limit 15m`

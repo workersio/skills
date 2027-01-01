@@ -2,6 +2,13 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.4.6
+
+- A failure is played again with a fix in another of your repositories: `wio replay --ref`.
+- `wio lint` names up to 20 mistakes of `compose.yaml` at once, and the text says so.
+- What to do about the rights to read, with `read_only`.
+- Needs `wio` 0.28.14.
+
 ## 1.4.5
 
 - A narrow run: which resources and which fault to name, what happens to the actions on the others, and what its pass is worth.

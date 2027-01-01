@@ -11,5 +11,5 @@ def accounts(wallet) -> list[dict]:
 
 @accounts.number("balance", unit="cents", bands=[0])
 def balance(account) -> int:
-    """What the account holds: the search goes toward new lows and highs, and toward 0."""
+    """What the account holds. A new size of it is a new state, and so is below 0; the search also pushes it up."""
     return account["balance"]
