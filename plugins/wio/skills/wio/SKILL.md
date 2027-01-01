@@ -207,7 +207,8 @@ Some of these go into your `Dockerfile`. You can't change the one in your reposi
 | `secrets`, `configs` | a value for tests under `environment`. The app reads a file? Copy one into the image, in your `Dockerfile` |
 | `profiles` | take the line out, or the whole service: in a model it names setups |
 | `image` beside `build` | take `image` out |
-| `image` from a registry other than `docker.io`, `ghcr.io`, `public.ecr.aws` and `registry.k8s.io` | a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, and its folder under `build` |
+| a public `image` from a registry other than `docker.io`, `ghcr.io`, `public.ecr.aws` and `registry.k8s.io` | a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, and its folder under `build` |
+| a private `image` | build it under `build`, from its repository: a private one needs `x-workers: { private: true }` there |
 | `${NAME}` | the value itself. `${NAME:-value}` also works, but only in `environment`, `command` and `healthcheck` |
 | `container_name` | take it out: in a run it replaces the name of the service |
 | `volumes` with a path of your machine | copy the files into the image, in your `Dockerfile` |
