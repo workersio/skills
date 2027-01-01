@@ -8,6 +8,8 @@ All notable changes to `@workersio/skills` are tracked here.
   model starts on your own machine too. The two files of an older model still work.
 - `wio lint` reads both files as a run does, so the skill says only what it doesn't see.
 - `examples/wallet` and `examples/shop` have the new files, and find a service by its name in place of an address.
+- Where the skill points to the docs, it names them as one file, https://workers.io/docs/llms-full.txt, and the words to
+  search for.
 
 ## 1.1.4
 

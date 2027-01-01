@@ -197,7 +197,7 @@ Good: `Clean`, and then a line with what starts. No second line? The file must b
 6. **`ports`** goes into `compose.override.yaml`, which only Docker Compose reads.
 7. **`x-workers: { memory_mib: 2048 }`** at the end is the memory of the virtual machine for all containers, from 512 to 32768.
 
-Some of these go into your `Dockerfile`. You can't change the one in your repository? Put your own [into a folder of the model](https://workers.io/docs/sdk/compose-file#builds). A file of that folder can arrive without its right to execute, so a script that your `Dockerfile` copies from there needs `RUN chmod +x`.
+Some of these go into your `Dockerfile`. You can't change the one in your repository? Put your own into a folder of the model: search https://workers.io/docs/llms-full.txt for `additional_contexts`. A file of that folder can arrive without its right to execute, so a script that your `Dockerfile` copies from there needs `RUN chmod +x`.
 
 | Also in your file | What to do |
 |---|---|
@@ -260,7 +260,7 @@ Good: everything starts, also after the kill, and what you wrote before it is st
 
 **A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`. For a product that confirms nothing, it is the smallest honest check.
 
-All keys of the two files: [Compose file](https://workers.io/docs/sdk/compose-file). The page doesn't open for you? Search https://workers.io/docs/llms-full.txt for `faults.yaml`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place: [Build and services](https://workers.io/docs/sdk/build-and-services).
+All keys of the two files: search https://workers.io/docs/llms-full.txt for `# Compose file`. An older model has `.workers/build.toml` and `.workers/services.toml` in their place: search the same file for `# Build and services`.
 
 **The folder:** `promises.py`, `domains.py`, `flows/`, `client/`, `resources/`, `checks/`, `faults/`, `setups/`, `shape.toml` (one line: `tree = "."`), `compose.yaml`, `faults.yaml`, and `pyproject.toml`, with the dependency `workersio`. A package of pip's that your client imports stands in two files: `dependencies` in `pyproject.toml` (only its name, or name and version without a space: `httpx==0.28.1`), and `imports = ["httpx"]` in `shape.toml` (not for `requests`). Import `flow` and `Flow` from `wio`, your own as `from ..domains import Amount`.
 
