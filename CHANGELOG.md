@@ -2,6 +2,10 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.4.5
+
+- A narrow run: which resources and which fault to name, what happens to the actions on the others, and what its pass is worth.
+
 ## 1.4.4
 
 - The resource of the wallet has a number, in the text and in the example. It guides the search, and a run can be narrowed to a resource only when that has a number or a dimension.
