@@ -2,6 +2,10 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.1.4
+
+- The list of official images names the ones that started in our runs. For any other image, the skill says what to do.
+
 ## 1.1.3
 
 - The step that plays a failure on the fix says what to do about a rare failure, and why.
