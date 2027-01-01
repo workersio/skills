@@ -222,11 +222,13 @@ A container that does one job and ends, such as a migration, stops the run. Put 
 Four things are different from compose:
 
 1. **Containers have addresses, not names.** The first one has `10.77.0.2`, the next one `10.77.0.3`, and so on: `db:5432` becomes `10.77.0.2:5432`. `localhost` is a name too: write `127.0.0.1`. Does a name stand in your code? Read it from a variable first. Added, removed or moved a container? Correct the addresses in `env`, `ready`, `[part.NAME]` and the setup.
-2. **The files of an image are read-only.** Each folder that the program writes to needs a `disk` or a `memory`. A disk keeps its files when the run kills the container, `memory` doesn't.
+2. **The files of an image are read-only.** Each folder that the program writes to needs a `disk` or a `memory`. A `disk` keeps its files when the run kills the container, `memory` doesn't. A `disk` isn't empty: it holds `lost+found`. A database that refuses it needs a folder inside, as `PGDATA` in `db`.
 3. **A `VOLUME` of an image** needs a `disk` or a `memory` with exactly the same path.
 4. **A container has no rights,** even if its program runs as root. List what it needs in `capabilities`. For an image that changes the owner of a folder and then its own user, the five of `db` in the shop are usually enough. A port below 1024, such as 80, needs `CAP_NET_BIND_SERVICE`.
 
-The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop). Official images, tried on a machine of ours with read-only files and no other rights, PostgreSQL 17 and Redis 7 also in runs:
+**Your image has a `USER` line?** Then its program doesn't run as root, and rights don't help it. It can write to a `disk` and listen on ports from 1024. For a folder in `memory`, make the folder in your `Dockerfile` with `chmod 1777`.
+
+The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](https://github.com/workersio/skills/tree/main/examples/shop). Official images, each started, killed and started again with Docker on a machine of ours, with read-only files and only the rights named here. Only PostgreSQL 17 and Redis 7 also ran in runs:
 
 - PostgreSQL 14 to 17: as `db`, with your digest, and your version in the path of `ready`. In an `-alpine` image the path is `/usr/local/bin/pg_isready`. No version in the compose file? `docker run --rm postgres --version` prints it.
 - PostgreSQL 18 and 19: the same, but with the `disk` at `/var/lib/postgresql`.
@@ -235,16 +237,17 @@ The same in files, with PostgreSQL and Redis ready to copy: [examples/shop](http
 - MySQL 8: a `disk` at `/var/lib/mysql`, `args = ["--datadir=/var/lib/mysql/data"]`, `memory = { "/var/run/mysqld" = 1, "/tmp" = 64 }`, the five rights of `db`, `ready = ["/usr/bin/mysqladmin", "-h", "127.0.0.1", "ping"]`.
 - nginx: `memory = { "/var/cache/nginx" = 64, "/run" = 1 }`, the three rights of `cache` and `CAP_NET_BIND_SERVICE`, `ready = ["/usr/bin/curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:80/"]`.
 
-**Any other image:** try it on your machine with the same limits on files and rights, and its variables after `-e`:
+**Any other image:** this starts it on your machine with the limits of a run on files, rights and the network. Its variables go after `-e`:
 
 ```bash
 docker run --rm --read-only --cap-drop ALL \
   --security-opt no-new-privileges \
   --sysctl net.ipv4.ip_unprivileged_port_start=1024 \
+  --network none -v /dev/null:/etc/hosts \
   IMAGE
 ```
 
-`Read-only file system`: add `--tmpfs FOLDER`. `Operation not permitted` or `Permission denied`: add a right, for example `--cap-add CAP_CHOWN`. Then write the same into `services.toml`. This isn't the run: docker gives a container a place for each `VOLUME`, the name `localhost` and the internet, a run doesn't. And it doesn't show what a start after a kill needs: give a database on a `disk` the five rights of `db`.
+`Read-only file system`: add `--tmpfs FOLDER:exec`, or `--tmpfs FOLDER:exec,mode=755` if the image doesn't have the folder. `Operation not permitted` or `Permission denied`: add a right, for example `--cap-add CAP_CHOWN`, which helps only a program that runs as root. Then write the same into `services.toml`. This isn't the run: docker gives each `VOLUME` a place by itself (`docker image inspect -f '{{.Config.Volumes}}' IMAGE` lists them), and it doesn't show what a start after a kill needs: give a database on a `disk` the five rights of `db`.
 
 **The run doesn't start?** `wio run view RUN` gives the reason. For `services.toml` it is usually one of these:
 
@@ -252,7 +255,7 @@ docker run --rm --read-only --cap-drop ALL \
 |---|---|
 | `The model's run files cannot be used, so the run was not started: .workers/services.toml: …` | an error in the file, or a field that doesn't exist here, such as `restart`: correct what it names |
 | `The run could not be started because of a fault on our side, in how we build your product; …` | you get this also for a `VOLUME` without a place. Give it a `disk` or a `memory`. For Redis: `memory = { "/data" = 64 }` |
-| `The run could not be started because of a fault on our side; we tried 3 times …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image in `build.toml` |
+| `The run could not be started because of a fault on our side; we tried …` | you get this also for an image that we can't read: its digest is wrong, or the image is private. Correct the digest, or build the image in `build.toml` |
 | `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `ready` never succeeded. The run has no log, so go through the four points above for each container, then try its image as above |
 
 **A check that finds nothing to read decides nothing,** and a run can pass that way: after a loss of the whole database your product answers an error, and there are no rows to compare. So give each check that reads after a fault a second one: the product answers again. In the shop that is `the_shop_is_back`.
