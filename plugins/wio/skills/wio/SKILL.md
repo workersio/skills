@@ -260,7 +260,7 @@ docker compose -p model-trial down -v
 | The reason | What to do |
 |---|---|
 | `Your branch did not build, so the run was not started. …` | correct what the last lines of the build name |
-| `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `healthcheck` never succeeded. Try it on your machine, and compare the names |
+| `The setup did not come up with your branch and the model folder you sent, so the run was not started.` | as a rule a container ended before it was ready, or its `healthcheck` never succeeded. `In it, …` follows? It names the container and mostly its last lines: correct what they say. Else try it on your machine, and compare the names |
 | `compose.yaml: the image … of the service … keeps data in …, and the service has nothing there` | the service has `read_only: true`, and its image a `VOLUME` at that path: give it the place, or take `read_only` out |
 | `The image … was not found` | its name, its tag or its digest is wrong, or it is private: build a private one under `build` |
 | `The run could not be started because of a fault on our side …` | the base of an image can lead to this too. Take the Debian, Ubuntu or Alpine build of each public image, and build your own images on one of the three. Then start the run again. If it fails in the same way, write to us in Slack |
@@ -294,8 +294,8 @@ Good: `Clean`, and the counts grew by what you added.
 `ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to your project's own, or if that isn't in the file, to the first. The others keep their branch from `compose.yaml`, or get another with `--ref`, once for each: `wio run start wallet --branch main --ref ledger=fix/rounding --ref mailer=release-2`. The name is the repository's, in small letters, with `-` for each dot. Does Workers keep your model in a model repository? What you change in your folder counts without a merge there, also how your product is built.
 Good: a line `Model:` with your folder, and the run's id.
 
-**3. Follow:** `wio run log RUN --follow`
-Good: calls with answers. Only errors? `wio run cancel RUN`, and mend that first.
+**3. Look in while it goes:** `wio run view RUN` says how far it is. The calls on one path so far: `wio run log RUN --path --kind call --kind result`
+Good: calls with answers. No line yet? Ask again in a minute. Only errors? `wio run cancel RUN`, and mend that first. Leave `--follow` to a program: it prints the lines of all branches, far more than you can read.
 
 **4. The outcome:** `wio run view RUN | sed '/^Issue:/,$d'`
 This leaves out the titles of linked issues. Judge first (step 9), then read them: `wio run view RUN`.
@@ -339,7 +339,7 @@ Two calls side by side? A result doesn't name its call. With `wio run log RUN --
 To search in all calls: `wio run log RUN --all-branches --kind call --kind result > calls.txt`, with their answers. Let it end, which can take minutes: a file cut short looks whole.
 
 **8. Play it again,** once the run is over: `wio replay RUN F2`
-It plays the shortest path that the run found: once from the run's saved start, or up to 12 times from new ones. `wio run log REPLAY --path`, with the replay's id, prints its calls and answers.
+It plays the path of step 7, or a shorter form of it that still failed: once from the run's saved start, or up to 12 times from new ones. It can wait for minutes for the machine that has that start. Let it wait. `wio run log REPLAY --path`, with the replay's id, prints its calls and answers.
 
 | Answer | Exit code | It means |
 |---|---:|---|

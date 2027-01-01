@@ -2,6 +2,12 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.4.7
+
+- How to look at a run while it goes, without the lines of all branches.
+- A setup that doesn't come up: the reason can name the container and its last lines.
+- Which path `wio replay` plays, and that it can wait for its machine.
+
 ## 1.4.6
 
 - A failure is played again with a fix in another of your repositories: `wio replay --ref`.
