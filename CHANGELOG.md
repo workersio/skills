@@ -2,6 +2,13 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.3.10
+
+- The levels of a bug say amounts of money.
+- A check and its file keep their names.
+- A restart with another setting is an action.
+- The last line of `wio lint` names the mistake, as `wio` 0.28.13 prints it.
+
 ## 1.3.9
 
 - Who is wrong: whether the input can come is asked first, and a loss can lie before the part that the check blames.
