@@ -280,7 +280,7 @@ All keys of the two files: search https://workers.io/docs/llms-full.txt for `# c
 Good: `Clean`, and the counts grew by what you added.
 
 **2. Start:** `wio run start wallet --branch main --limit 15m`
-`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to the one that is your project's own, and if none is, to the first in the file. `--ref NAME=BRANCH` names another's, by its name in small letters, else the branch in `compose.yaml` counts. Does Workers keep your model in a model repository? What you change in your folder counts all the same, also how your product is built. If a change has to be merged there first, the run says so.
+`ls setups` shows the setups. Take the smallest one that starts the part you changed, and before a release the full one. The model is the folder you stand in, the one with `shape.toml`, committed or not. `--branch` is a branch of the repository that `build` names, so yours can be `master`. Several repositories? It goes to the one that is your project's own, and if none is, to the first in the file. `--ref NAME=BRANCH` names another's, by its name in small letters, else the branch in `compose.yaml` counts. Does Workers keep your model in a model repository? What you change in your folder counts without a merge there, also how your product is built.
 Good: a line `Model:` with your folder, and the run's id. The build doesn't count against the limit, the start of your product does.
 
 **3. Follow:** `wio run log RUN --follow`

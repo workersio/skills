@@ -4,8 +4,8 @@ All notable changes to `@workersio/skills` are tracked here.
 
 ## 1.3.3
 
-- A model that Workers keeps in a model repository: what you change in your folder now counts in a run, also how your
-  product is built.
+- A model that Workers keeps in a model repository: what you change in your folder now counts in a run without a merge
+  there, also how your product is built.
 - The skill names the place in the docs that explains the words of a run's log.
 
 ## 1.3.2
