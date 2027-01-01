@@ -16,7 +16,7 @@ services:
       test: [CMD, /usr/local/bin/python3, -c, "import urllib.request as u; u.urlopen('http://app:8000/orders')"]
       interval: 2s
       retries: 30
-    # In a run, no container changes the files of its image.
+    # This container writes only to its volumes and tmpfs.
     read_only: true
 
   db:

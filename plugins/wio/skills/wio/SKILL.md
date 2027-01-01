@@ -148,7 +148,7 @@ def wallet():
     yield {"wallet": Wallet("http://api:8080")}
 ```
 
-The function takes no argument, unless something must be there from the start, such as three replicas. Then it is an option with a default, `def wallet(replicas: int = 3)`, which the function uses or `compose.yaml` hands on: `REPLICAS: "${replicas:-3}"` under `environment`. Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
+The function takes no argument, unless something must be there from the start, such as three replicas. Then it is an option with a default, `def wallet(replicas: int = 3)`, which the function uses or `compose.yaml` hands on: `REPLICAS: "${replicas:-3}"` under `environment`. What an operator does while it runs, such as a restart with another setting, is an action, and the setting is its input. Handing over `wallet` switches on `accounts`, which takes it. `is_up` is yours, in `client/`: does `GET /accounts` answer?
 
 **A model with a fault needs a check with `at="end"`.** Right after a kill `api` still starts, so the rows can't be read, and `never_negative` isn't judged. With such a check the run waits at the end of a path until the fault is over, reads once more, and judges it and every other check without an `Action`. A check of a call, such as `overdraw_answers_409`, isn't asked again there.
 
@@ -195,7 +195,7 @@ cd shop-model
 wio lint
 ```
 
-Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? Then the line after `Clean` names the mistake. Nothing there? The file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Copy the file itself: a symbolic link doesn't reach the run. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
+Good: `Clean`, and at the end a line with what starts. What stands between them are notes. No line with what starts? Then the last line names the mistake. Only `Clean`? The file must be named exactly `compose.yaml`, and the folder needs `setups/`. Both are right? Update `wio`: `npm install -g @workersio/cli@latest`. `faults: 0` at the end? Look at the name `faults.yaml`. The shop's app has one mistake on purpose, so a run of it finds a lost order. `app/`, `app-with-a-mistake/`, `docs/` and `README.md` are the shop itself: delete them, and point each `quote` and `cite` in `promises.py` to your own docs. Put your compose file in the place of the shop's `compose.yaml`, under this name, also if yours is `docker-compose.yml`. Copy the file itself: a symbolic link doesn't reach the run. `environment`, `depends_on`, the named volumes and most names of services stay. The name of a service begins with a lowercase letter, then come lowercase letters, digits and `-`: 31 characters at most, 15 if a fault kills it. So `order_db` becomes `order-db`, also in `depends_on`, in `healthcheck` and in the addresses under `environment`. Change these:
 
 1. **`build`** stands in your own service. It is a table, and its `context` names your repository: `https://github.com/OWNER/NAME.git#BRANCH:FOLDER`, with the folder that your `Dockerfile` copies from, or without `:FOLDER` for the root. Is the `Dockerfile` not at the top of it? Add `dockerfile: packaging/Dockerfile`, the path from there. A private one needs `x-workers: { private: true }` under `build`, and your project has to be allowed to read it. Refused? Ask us to add it. With a `target`, name the stage that you ship: a development stage often downloads or compiles when it starts, and a run has no internet. All your images are public ones? Put a `Dockerfile` with the one line `FROM IMAGE@sha256:…` in your repository, because a run tests a commit.
 2. **Each public image** has its digest after the tag: `postgres:18@sha256:…`. `docker pull postgres:18` prints it.
@@ -282,6 +282,8 @@ All keys of the two files: search https://workers.io/docs/llms-full.txt for `# c
 | An action | the method in `actions/` | `client/client.py`, if its class is new. `domains.py`, if it has a new input |
 | A check | the function in `checks/` | `promises.py`, if the promise is new. `resources/`, if no resource reads what the check needs |
 | A setup | the function in `setups/` | `profiles: [NAME]` at a service that not every setup has. Without it, a service starts in every setup |
+
+Never rename a check or its file: your issues name both.
 
 **See every check fail** before you trust it. `wio.judge(never_negative, {"accounts": [{"balance": -5}]})` must answer "failed". For a call, make one up: `{"deposit": SimpleNamespace(inputs={"amount": 0}, status=200)}`. "not applied" means that it skipped. Then put the bug into your product, on a branch of its own, and see the check fail in a run.
 
@@ -413,10 +415,12 @@ The docs say: "409 when the balance is too low" (P-WD-1).
 
 | Level | What is lost |
 |---|---|
-| `critical` | Data is lost, wrong, or shown to somebody who may not see it. Or much money is gone for good. |
-| `high` | Some money is gone for good, or out of reach. Or the service is down, or refuses its users. |
-| `medium` | A small loss, or it is slow. |
-| `low` | Nothing: it only looks wrong, or annoys. |
+| `critical` | Data is lost, wrong, or shown to somebody who may not see it. Or more than $100 a day is gone for good. |
+| `high` | $1 to $100 a day is gone for good, or money is out of reach. Or the service is down, or refuses its users. |
+| `medium` | 1 cent to $1 a day is gone for good, or it is slow. |
+| `low` | Less than 1 cent a day, or nothing: it only looks wrong, or annoys. |
+
+Count what one user can lose in a day. If the loss is yours and not the user's, count your whole day. Your team may set other amounts.
 
 Then go one level down if the loss heals by itself or on a retry, and one more if only a forced kill brings it. The example is `critical`: the stored balance is wrong, and a plain call does it.
 
