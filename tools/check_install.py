@@ -14,9 +14,11 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGE = "plugins/wio/skills/wio/SKILL.md"
+PLUGIN = "plugins/wio"
+PAGE = f"{PLUGIN}/skills/wio/SKILL.md"
 CLAUDE, CODEX = ".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"
-VERSIONS = (CLAUDE, "plugins/wio/.claude-plugin/plugin.json", "plugins/wio/.codex-plugin/plugin.json")
+CODEX_PLUGIN = f"{PLUGIN}/.codex-plugin/plugin.json"
+VERSIONS = (CLAUDE, f"{PLUGIN}/.claude-plugin/plugin.json", CODEX_PLUGIN)
 INSTALL_TIMEOUT_S = 120
 
 WAYS = {
@@ -25,21 +27,30 @@ WAYS = {
     "codex": ["codex plugin marketplace add {source}", "codex plugin add wio@wio"],
 }
 
-# One mistake for each way. If it is installed all the same, this file proves nothing.
-MISTAKES = {
-    "skills": (PAGE, "\ndescription: ", "\ndescription: Load: "),
-    "claude": (CLAUDE, "./plugins/wio", "./plugin/wio"),
-    "codex": (CODEX, "./plugins/wio", "./plugin/wio"),
+# A plugin can be installed and not show its skill. So each tool is asked afterwards what an agent sees.
+SEES = {
+    "skills": ("skills list --global", "wio"),
+    "claude": ("claude plugin details wio@wio", "Skills (1)  wio"),
+    "codex": ("codex debug prompt-input hello", "wio:wio"),
 }
+
+# At least one mistake for each way. If it is installed all the same, this file proves nothing.
+MISTAKES = [
+    ("skills", PAGE, "\ndescription: ", "\ndescription: Load: "),
+    ("claude", CLAUDE, "./plugins/wio", "./plugin/wio"),
+    ("codex", CODEX, "./plugins/wio", "./plugin/wio"),
+    ("codex", CODEX_PLUGIN, "./skills/", "./skil/"),
+]
 
 
 def install(way: str, source: pathlib.Path) -> str | None:
-    """Why the skill of SOURCE can't be installed this way, or nothing when its page lies in the home folder."""
+    """Why the skill of SOURCE can't be installed this way, or nothing when its page is there and the tool shows it."""
     with tempfile.TemporaryDirectory() as home:
         codex_home = pathlib.Path(home) / ".codex"
         codex_home.mkdir()
         world = {"PATH": os.environ["PATH"], "HOME": home, "CODEX_HOME": str(codex_home), "DO_NOT_TRACK": "1"}
-        for command in WAYS[way]:
+        see, shown = SEES[way]
+        for command in [*WAYS[way], see]:
             words = [str(source) if word == "{source}" else word for word in command.split()]
             done = subprocess.run(
                 words, cwd=home, env=world, stdin=subprocess.DEVNULL, capture_output=True, text=True,
@@ -50,6 +61,8 @@ def install(way: str, source: pathlib.Path) -> str | None:
         page = (source / PAGE).read_bytes()
         if not any(found.read_bytes() == page for found in pathlib.Path(home).rglob("SKILL.md")):
             return "the installer said yes, and the page is nowhere in the home folder"
+        if shown not in done.stdout:
+            return f"it is installed, and `{see}` does not show {shown!r}"
         return None
 
 
@@ -69,8 +82,8 @@ def wrong_version() -> str | None:
     if len(set(now.values())) != 1:
         return f"The versions differ: {now}"
     before = version_in(git("show", f"HEAD^:{CLAUDE}"))
-    if git("diff", "--name-only", "HEAD^", "--", str(pathlib.Path(PAGE).parent)) and now[CLAUDE] == before:
-        return f"The skill has changed and the version is still {before}, so an installed plugin never gets it"
+    if git("diff", "--name-only", "HEAD^", "--", PLUGIN) and now[CLAUDE] == before:
+        return f"The plugin has changed and the version is still {before}, so nobody who has it gets the change"
     return None
 
 
@@ -80,7 +93,8 @@ def main() -> None:
     for way in WAYS:
         if why := install(way, ROOT):
             sys.exit(f"The skill can't be installed with {way}: {why}")
-        name, old, new = MISTAKES[way]
+        print(f"Installed with {way}")
+    for way, name, old, new in MISTAKES:
         with tempfile.TemporaryDirectory() as home:
             broken = pathlib.Path(home) / "skills"
             shutil.copytree(ROOT, broken, ignore=shutil.ignore_patterns(".git"))
@@ -89,8 +103,8 @@ def main() -> None:
                 sys.exit(f"{name} has no {old!r}, so this check can't break it")
             (broken / name).write_text(text.replace(old, new, 1))
             if install(way, broken) is None:
-                sys.exit(f"A broken skill can be installed with {way} too")
-        print(f"Installed with {way}, and a broken one is refused")
+                sys.exit(f"The skill can be installed with {way} although {name} is broken")
+        print(f"Refused with {way}, as it has to be: {new.strip()!r} in {name}")
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ This repository holds one skill for work on a Workers model, packaged as a plugi
 | `examples/shop` | a product with PostgreSQL and Redis, started from its compose file; the docs show these files: search https://workers.io/docs/llms-full.txt for `# Your product` |
 | `plugins/wio/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | the plugin and its entry, for Claude Code |
 | `plugins/wio/.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | the same for Codex |
-| `tools/check_install.py` | installs the skill from this folder in each way of the README, and refuses a changed skill without a new version |
+| `tools/check_install.py` | installs the skill from this folder in each way of the README, and refuses a changed plugin without a new version |
 
 - The skill says each thing once, in plain words, with no rule that has no use today. No reference pages beside it.
 - Every command in it is one that the newest published `wio` has, and every Python example passes `wio lint`.
