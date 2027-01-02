@@ -39,3 +39,20 @@ jobs:
           source .venv/bin/activate
           cd examples/shop
           wio lint
+
+  # Main is what people install. Without this a skill that no tool can read would be live.
+  installs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "24"
+      - name: Install the newest tools that people install it with
+        run: npm install -g skills @anthropic-ai/claude-code @openai/codex
+      - name: Install the skill in each way of the README
+        run: python3 tools/check_install.py
