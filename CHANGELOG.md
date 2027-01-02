@@ -2,6 +2,10 @@
 
 All notable changes to `@workersio/skills` are tracked here.
 
+## 1.4.8
+
+- Where to read how a run leaves an action out.
+
 ## 1.4.7
 
 - How to look at a run while it goes, without the lines of all branches.
